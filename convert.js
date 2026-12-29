@@ -1,0 +1,116 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import webpmux from 'node-webpmux';
+import fs from 'node:fs/promises';
+
+const run = promisify(execFile);
+
+// Texto que aparece embaixo da figurinha quando a pessoa clica nela no WhatsApp
+// (nome do pacote / autor, gravado nos metadados EXIF do WebP).
+export const STICKER_PACK_NAME = 'Figurinhas';
+export const STICKER_AUTHOR = 'Feito por DN Castro Lab ☣️';
+
+// Grava nome do pacote e autor nos metadados da figurinha WebP, no formato que
+// o WhatsApp lê pra mostrar a descrição ao clicar na figurinha.
+export async function addStickerMetadata(webpPath, packName = STICKER_PACK_NAME, author = STICKER_AUTHOR) {
+  const img = new webpmux.Image();
+  await img.load(webpPath);
+  const json = {
+    'sticker-pack-id': 'dn-castro-lab',
+    'sticker-pack-name': packName,
+    'sticker-pack-publisher': author,
+    emojis: ['☣️'],
+  };
+  const exifAttr = Buffer.from([
+    0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57,
+    0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00,
+  ]);
+  const jsonBuffer = Buffer.from(JSON.stringify(json), 'utf-8');
+  const exif = Buffer.concat([exifAttr, jsonBuffer]);
+  exif.writeUIntLE(jsonBuffer.length, 14, 4);
+  img.exif = exif;
+  await img.save(webpPath);
+  return webpPath;
+}
+
+// Junta imagem + áudio num MP4 quadrado (figurinha com som de verdade não existe no
+// WhatsApp: sticker é WebP e não carrega áudio. O vídeo curto é o formato que toca
+// imagem e som juntos na conversa).
+export async function imageAudioToVideo(imagePath, audioPath, outPath) {
+  await run('ffmpeg', [
+    '-y',
+    '-loop', '1', '-i', imagePath,
+    '-i', audioPath,
+    '-vf', 'scale=720:720:force_original_aspect_ratio=decrease,pad=720:720:(ow-iw)/2:(oh-ih)/2:color=white,format=yuv420p',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage',
+    '-c:a', 'aac', '-b:a', '128k',
+    '-shortest', '-movflags', '+faststart',
+    outPath,
+  ]);
+  return outPath;
+}
+
+// Vídeo -> "figurinha de áudio": MP4 quadrado de até 20 segundos, com o som original.
+// Figurinha de verdade (WebP) não carrega áudio no WhatsApp, então o formato que
+// toca imagem e som juntos na conversa é o vídeo curto.
+export async function videoToAudioSticker(videoPath, outPath, maxSeconds = 20) {
+  await run('ffmpeg', [
+    '-y', '-i', videoPath,
+    '-t', String(maxSeconds),
+    '-vf', 'scale=720:720:force_original_aspect_ratio=decrease,pad=720:720:(ow-iw)/2:(oh-ih)/2:color=black,fps=30,format=yuv420p',
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23',
+    '-c:a', 'aac', '-b:a', '128k',
+    '-metadata', `title=${STICKER_AUTHOR}`,
+    '-metadata', `comment=${STICKER_AUTHOR}`,
+    '-metadata', `artist=${STICKER_AUTHOR}`,
+    '-movflags', '+faststart',
+    outPath,
+  ]);
+  return outPath;
+}
+
+// Vídeo -> figurinha COM ÁUDIO de verdade (sound sticker do WhatsApp):
+// figurinha animada WebP 512x512 (com a marca na descrição) + áudio Ogg Opus,
+// enviados juntos pelo bot; o WhatsApp mostra como figurinha com ícone de som.
+// Limites do WhatsApp: cada arquivo até 1 MB, som até 30s.
+export async function videoToSoundSticker(inputPath, stickerPath, audioPath, maxSeconds = 20) {
+  // A animação precisa caber em 1 MB; o som pode ser mais longo que ela.
+  // Tenta do melhor pro mais leve até caber.
+  const attempts = [
+    [maxSeconds, 10, 45], [10, 8, 35], [6, 8, 35], [6, 6, 25], [4, 6, 20],
+  ];
+  for (const [seconds, fps, quality] of attempts) {
+    await run('ffmpeg', [
+      '-y', '-i', inputPath,
+      '-t', String(Math.min(seconds, maxSeconds)),
+      '-vf', `fps=${fps},scale=512:512:force_original_aspect_ratio=increase,crop=512:512`,
+      '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an',
+      stickerPath,
+    ]);
+    const { size } = await fs.stat(stickerPath);
+    if (size < 950 * 1024) break;
+  }
+  await addStickerMetadata(stickerPath);
+  await run('ffmpeg', [
+    '-y', '-i', inputPath,
+    '-t', String(maxSeconds),
+    '-vn', '-map', '0:a:0',
+    '-c:a', 'libopus', '-b:a', '64k', '-ar', '48000', '-ac', '1',
+    audioPath,
+  ]);
+  return { stickerPath, audioPath };
+}
+
+// Imagem ou vídeo curto -> figurinha WebP 512x512 (sem áudio).
+export async function mediaToSticker(inputPath, outPath, isVideo) {
+  const args = ['-y', '-i', inputPath];
+  if (isVideo) args.push('-t', '6');
+  args.push(
+    '-vf', 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15',
+    '-c:v', 'libwebp', '-lossless', '0', '-q:v', '80', '-loop', '0', '-an',
+    outPath,
+  );
+  await run('ffmpeg', args);
+  await addStickerMetadata(outPath);
+  return outPath;
+}

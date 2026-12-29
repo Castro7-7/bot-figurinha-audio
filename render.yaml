@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: bot-figurinha-audio
+    runtime: docker
+    plan: free
+    envVars:
+      - key: PAIRING_PHONE
+        sync: false
+      - key: MONGODB_URI
+        sync: false
