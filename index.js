@@ -337,7 +337,23 @@ async function start() {
         }
 
         if (text.startsWith('#analisar')) {
-          await sock.sendMessage(jid, { text: 'Kkkkk analisar o quê, o ar? Manda a foto com #analisar na legenda, ou marca uma foto e escreve #analisar 😂' }, { quoted: msg });
+          await sock.sendMessage(jid, { text: [
+            'Kkkkk analisar o quê, o ar? Manda a foto com #analisar na legenda, ou marca uma foto e escreve #analisar 😂',
+            'Cadê a foto, gênio? #analisar vai na legenda da foto ou marcando uma 🤣',
+            'Analisar o vazio? Manda a foto junto, campeão 💀',
+            'Você esqueceu o principal: a foto. #analisar na legenda dela 😅',
+            'Kkkkk minha bola de cristal quebrou. Manda a foto com #analisar',
+            'Sem foto, sem análise. Simples assim 😌 #analisar na legenda',
+            'Analisar seus pensamentos? Não consigo ainda. Manda a foto 😂',
+            'O comando tá certo, faltou a foto. Tenta de novo, vai 🤣',
+            'Kkkkk mandou o prefixo e esqueceu a foto. Clássico 💀',
+            'Foto invisível não vale. Manda uma de verdade com #analisar 😅',
+            'Eu analiso foto, não imaginação. Cadê a foto? 😂',
+            'Quase lá: agora manda a foto junto com o #analisar 🤣',
+            'Sem foto eu só analiso sua falta de atenção 💀 #analisar na legenda',
+            'Kkkkk de novo sem foto? Manda a foto, pelo amor 😂',
+            'A análise tá pronta, só falta a foto existir. #analisar na legenda dela 😌'
+          ][Math.floor(Math.random() * 15)] }, { quoted: msg });
           continue;
         }
 
