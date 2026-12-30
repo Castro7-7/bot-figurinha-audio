@@ -18,6 +18,7 @@ import { handleBrincadeiras } from './brincadeiras.js';
 import { handleJogos } from './jogos.js';
 import { handleUtilidades, avisoAfk } from './utilidades.js';
 import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './administracao.js';
+import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -152,6 +153,7 @@ async function reactToSticker(imagePath, senderName) {
 let pairingRequested = false;
 let countsCol = null;
 let xpCol = null;
+let legadoCol = null;
 let timerTemporada = null;
 const xpCooldown = new Map();
 if (process.env.MONGODB_URI) {
@@ -159,6 +161,8 @@ if (process.env.MONGODB_URI) {
   client.connect().then(() => {
     countsCol = client.db('bot-figurinha').collection('rank');
     xpCol = client.db('bot-figurinha').collection('xp');
+    legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
+    seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
   }).catch((e) => console.error('Mongo rank:', e.message));
 }
 const memCounts = new Map(); // reserva quando não tem Mongo
@@ -574,7 +578,8 @@ async function start() {
               '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
               '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n' +
               '🗑️ *"del* marcando mensagem do bot — apaga ela\n' +
-              '💵 *"fatura* — aluguel do bot: preço, dias e grupos\n\n' +
+              '💵 *"fatura* — aluguel do bot: preço, dias e grupos\n' +
+              '📊 *"legado* — histórico legado (só valores declarados, separado do atual)\n\n' +
               '_Só você abre isso, Daniel\'s._',
           }, { quoted: msg });
           continue;
@@ -766,6 +771,10 @@ async function start() {
           await sock.sendMessage(jid, { text: `📅 Aluguel vale ${dias} dias por R$ ${configAluguel.preco.toFixed(2).replace('.', ',')}.` }, { quoted: msg });
           continue;
         }
+
+        // Histórico legado: separado do faturamento operacional, só dono,
+        // só valores declarados — mês sem registro nunca ganha número.
+        if (await handleLegado(sock, msg, jid, text, rawTextGlobal, isOwner, legadoCol).catch(() => false)) continue;
 
         // "enquete pergunta | opção1 | opção2 ... votação por reação
         if (text.startsWith('"enquete')) {
