@@ -80,7 +80,7 @@ async function vitrineLoja(moedas) {
   ${linhas}
   <text x="500" y="842" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
   </svg>`;
-  return sharp(Buffer.from(svg), { density: 200 }).png().toBuffer();
+  return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
 }
 
 function mencionado(msg) {

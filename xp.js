@@ -125,5 +125,5 @@ export async function bannerPerfil({ nome, xp, level, posicao, mensagens, streak
   <text x="310" y="364" font-size="28" font-family="sans-serif" fill="#ffffff">${xpAtual} / ${xpProx} XP pro nível ${level + 1} (${pct}%)</text>
   <text x="310" y="398" font-size="22" font-family="sans-serif" fill="#9a9ab0">DN Castro Lab ☣️</text>
 </svg>`;
-  return sharp(Buffer.from(svg), { density: 200 }).png().toBuffer();
+  return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
 }
