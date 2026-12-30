@@ -216,6 +216,7 @@ async function start() {
         const caption = (m.videoMessage?.caption || m.imageMessage?.caption || '').trim().toLowerCase();
 
         const isGroup = jid.endsWith('@g.us');
+        const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim();
         if (isGroup) {
           const sender = msg.key.participant || jid;
           countMessage(jid, sender, msg.pushName).catch(() => {});
@@ -270,6 +271,29 @@ async function start() {
         }
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
+        // Interação autônoma em grupo, com chance pequena pra não encher o saco
+        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('#')) {
+          const greet = rawTextGlobal.toLowerCase().match(/\b(bom dia|boa tarde|boa noite|oi|olá|ola|eai|e aí)\b/);
+          if (greet && Math.random() < 0.25) {
+            const hour = new Date().getHours();
+            const opts = greet[1].includes('dia')
+              ? ['bom dia linda.', 'Bom diaa, dormiu bem?', 'bom diaa ☀️', 'opa, bom dia', 'bom dia, acordou cedo hein']
+              : greet[1].includes('tarde')
+                ? ['boa tardee', 'boa tarde, almoçou?', 'opa boa tarde ☀️']
+                : greet[1].includes('noite')
+                  ? ['boa noitee 🌙', 'boa noite, já vai dormir?', 'opa, boa noite']
+                  : ['oii', 'eaii', 'opa', 'fala tu'];
+            await sock.sendMessage(jid, { text: opts[Math.floor(Math.random() * opts.length)] }, { quoted: msg });
+            continue;
+          }
+          // Reação ocasional a mensagem engraçada/zoação
+          const funny = /\b(feio|feia|burro|burra|idiota|otário|otario|trouxa|corno|kkk+|haha|engraçado|morreu|fodeu)\b/i.test(rawTextGlobal);
+          if (funny && Math.random() < 0.35) {
+            const emojis = ['🤣', '😅', '😂', '💀', '🫢', '👀'];
+            await sock.sendMessage(jid, { react: { text: emojis[Math.floor(Math.random() * emojis.length)], key: msg.key } });
+          }
+        }
+
         // Pergunta pra IA: marcar o bot ou responder uma mensagem dele
         const botNums = [sock.user?.id, sock.user?.lid]
           .filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
