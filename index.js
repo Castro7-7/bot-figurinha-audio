@@ -510,7 +510,12 @@ async function start() {
           const chave = [a, b].sort().join('|');
           let hash = 0;
           for (const ch of chave) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
-          const pct = hash % 101;
+          let pct = hash % 101;
+          // Segredo do dono: número no final força o resultado
+          if (isOwner(msg)) {
+            const forcado = parseInt((rawTextGlobal.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10);
+            if (!Number.isNaN(forcado) && forcado >= 0 && forcado <= 100) pct = forcado;
+          }
           const barra = '❤️'.repeat(Math.round(pct / 10)) + '🖤'.repeat(10 - Math.round(pct / 10));
           const veredito = pct >= 90 ? '💍 Casamento marcado. Eu faço o bolo.'
             : pct >= 75 ? '🔥 Isso aí pega fogo. Vai que dá.'
