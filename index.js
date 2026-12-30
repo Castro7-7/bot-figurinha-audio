@@ -56,6 +56,7 @@ function quotedMedia(msg) {
 // IA que responde perguntas (Gemini, plano gratuito). Precisa da variável
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
 const chatHistory = new Map();
+const enquetes = new Map(); // id da mensagem -> enquete ativa
 const greetCooldown = new Map();
 const attemptCounter = new Map();
 function escalate(key, options) {
@@ -526,6 +527,39 @@ async function start() {
 
 
 
+
+
+        // #enquete pergunta | opção1 | opção2 ... votação por reação
+        if (text.startsWith('#enquete')) {
+          const partes = rawTextGlobal.replace(/^#enquete\s*/i, '').split('|').map((p) => p.trim()).filter(Boolean);
+          if (partes.length < 3) {
+            await sock.sendMessage(jid, { text: 'Kkkkk enquete sem opção não rola. Manda assim: #enquete Qual o melhor? | Pizza | Hambúrguer | Sushi 😂' }, { quoted: msg });
+            continue;
+          }
+          const [pergunta, ...opcoesBrutas] = partes;
+          const opcoes = opcoesBrutas.slice(0, 9);
+          const numeros = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣'];
+          const lista = opcoes.map((o, i) => `${numeros[i]} ${o}`).join('\n');
+          const enviada = await sock.sendMessage(jid, {
+            text: `📊 *ENQUETE*\n\n${pergunta}\n\n${lista}\n\nVote reagindo com o número da opção! Resultado em 5 minutos.`,
+          });
+          enquetes.set(enviada.key.id, { jid, pergunta, opcoes, votos: new Map(), expira: Date.now() + 5 * 60000 });
+          setTimeout(async () => {
+            const e = enquetes.get(enviada.key.id);
+            if (!e) return;
+            enquetes.delete(enviada.key.id);
+            const contagem = e.opcoes.map((o, i) => ({ o, n: [...e.votos.values()].filter((v) => v === i).length }));
+            const total = contagem.reduce((a, c) => a + c.n, 0);
+            const resultado = contagem
+              .map((c, i) => `${numeros[i]} ${c.o}: ${c.n} voto${c.n === 1 ? '' : 's'}${total ? ` (${Math.round(c.n / total * 100)}%)` : ''}`)
+              .join('\n');
+            const vencedor = [...contagem].sort((a, b) => b.n - a.n)[0];
+            await sock.sendMessage(jid, {
+              text: `📊 *RESULTADO DA ENQUETE*\n\n${e.pergunta}\n\n${resultado}\n\n${total ? `🏆 Venceu: *${vencedor.o}*` : 'Ninguém votou. Grupo de mortos 💀'}`,
+            }).catch(() => {});
+          }, 5 * 60000);
+          continue;
+        }
 
         // #frase: frase forte, única, sem padrão e sem emoji
         if (text === '#frase') {
