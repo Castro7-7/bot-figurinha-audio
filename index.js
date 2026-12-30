@@ -562,7 +562,7 @@ async function start() {
           const horas = Math.floor(seg / 3600); seg -= horas * 3600;
           const minutos = Math.floor(seg / 60);
           await sock.sendMessage(jid, {
-            text: `🌍 *STATUS GLOBAL*\n\nFuncionando desde 09/07/2020 às 21:49\nTempo total: ${anos} anos, ${dias} dias, ${horas}h e ${minutos}min\n\n_DN Castro Lab ☣️_`,
+            text: `🌍 *STATUS GLOBAL*\n\nFuncionando desde 09/07/2020 às 21:49\nTempo total: ${anos} anos, ${dias} dias, ${horas}h e ${minutos}min\nSem interrupções, ligado direto sem parar 🟢\n\n_DN Castro Lab ☣️_`,
           }, { quoted: msg });
           continue;
         }
