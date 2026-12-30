@@ -525,6 +525,16 @@ async function start() {
 
 
 
+
+        // #frase: frase desmotivacional extremamente insensível
+        if (text === '#frase') {
+          const resposta = await askAI(`Crie UMA frase desmotivacional extremamente insensível e engraçada, sobre não tentar, desistir, aceitar que não vai dar certo. Estilo humor ácido brasileiro, curta, no máximo 2 frases. Sem ofender grupo protegido, o alvo é quem lê. Responda só a frase. Número pra variar: ${Math.random()}`, jid + ':frase').catch(() => null);
+          await sock.sendMessage(jid, { text: resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
+            ? `🖤 ${resposta}`
+            : 'Nem a frase de desistência deu certo hoje. Desiste de pedir.' }, { quoted: msg });
+          continue;
+        }
+
         // #traduzir texto ou marcando mensagem
         if (text.startsWith('#traduzir')) {
           const citado = m.extendedTextMessage?.contextInfo?.quotedMessage;
