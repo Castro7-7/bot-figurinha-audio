@@ -488,6 +488,7 @@ async function start() {
             '🎲 *#dado* · 🪙 *#moeda* · 🎡 *#roleta*\n\n' +
             '🌤️ *UTILIDADE*\n' +
             '🌤️ *#clima cidade*\n' +
+            '🧐 *#analisar* + foto\nA IA analisa e é sincera\n' +
             '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
