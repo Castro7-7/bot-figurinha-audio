@@ -272,7 +272,12 @@ async function start() {
           await sock.sendMessage(v.groupJid, { delete: v.bannerKey }).catch(() => {});
           await xpCol.updateOne({ _id: v._id }, { $unset: { bannerKey: '', bannerEm: '' } }).catch(() => {});
         }
-      }, 3600000); }
+        const lojasVelhas = await xpCol.find({ lojaEm: { $lt: Date.now() - 5 * 60000 } }).toArray().catch(() => []);
+        for (const v of lojasVelhas) {
+          await sock.sendMessage(v.groupJid, { delete: v.lojaKey }).catch(() => {});
+          await xpCol.updateOne({ _id: v._id }, { $unset: { lojaKey: '', lojaEm: '' } }).catch(() => {});
+        }
+      }, 60000); }
     if (connection === 'close') {
       const loggedOut = lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut;
       if (!loggedOut) start();

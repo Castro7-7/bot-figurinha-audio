@@ -103,13 +103,9 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     const anterior = vitrines.get(chave);
     if (anterior) await sock.sendMessage(jid, { delete: anterior }).catch(() => {});
     vitrines.set(chave, enviada.key);
-    // Sem compra em 5 minutos, apaga a foto pra não pesar no grupo
-    setTimeout(async () => {
-      if (vitrines.get(chave) === enviada.key) {
-        vitrines.delete(chave);
-        await sock.sendMessage(jid, { delete: enviada.key }).catch(() => {});
-      }
-    }, 5 * 60 * 1000);
+    // Registrado no banco: apaga em 5 minutos mesmo se o servidor reiniciar
+    await xpCol.updateOne({ groupJid: jid, userJid },
+      { $set: { lojaKey: enviada.key, lojaEm: Date.now() } }, { upsert: true }).catch(() => {});
     return true;
   }
 
