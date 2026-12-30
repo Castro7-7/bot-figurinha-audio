@@ -86,13 +86,15 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
   } catch {}
   // Qualidade adaptativa: vídeo curto sai liso e bonito; vídeo longo perde
   // qualidade/quadros aos poucos pra continuar sincronizado e caber em 1 MB.
+  // Começa direto na faixa que costuma caber, pra converter uma vez só.
+  // Tentar do melhor pro pior em servidor fraco = lag infernal.
   const tiers = duration <= 5
-    ? [[15, 45], [12, 40], [10, 35], [8, 32]]
+    ? [[12, 35], [10, 30], [8, 28]]
     : duration <= 8
-      ? [[10, 35], [8, 32], [8, 25], [6, 25]]
+      ? [[8, 28], [7, 25], [6, 22]]
       : duration <= 12
-        ? [[8, 25], [7, 25], [6, 25], [6, 20]]
-        : [[6, 20], [5, 25], [4, 35], [4, 25]];
+        ? [[7, 22], [6, 20], [5, 20]]
+        : [[5, 20], [4, 22], [4, 15]];
   const attempts = [
     ...tiers.map(([fps, q]) => [duration, fps, q, 512]),
     // Reserva extrema: vídeo com muito movimento estoura 1 MB nas faixas
