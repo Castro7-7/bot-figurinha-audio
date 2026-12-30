@@ -179,7 +179,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
 
   if (text.startsWith('#duelo')) {
     const alvo = mencionado(msg);
-    const valor = parseInt(rawText.replace(/\D/g, ''), 10) || 50;
+    const valor = parseInt((rawText.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10) || 50;
     if (!alvo) { await send('Manda assim: #duelo @pessoa 100'); return true; }
     if (alvo === userJid) { await send('Duelar consigo mesmo? Procura ajuda 😂'); return true; }
     const d = await doc();
