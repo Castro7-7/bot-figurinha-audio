@@ -264,7 +264,15 @@ async function start() {
       console.log('Escaneie o QR code com o WhatsApp do número do bot:');
       qrcode.generate(qr, { small: true });
     }
-    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol); }
+    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol);
+      setInterval(async () => {
+        if (!xpCol) return;
+        const velhos = await xpCol.find({ bannerEm: { $lt: Date.now() - 24 * 3600000 } }).toArray().catch(() => []);
+        for (const v of velhos) {
+          await sock.sendMessage(v.groupJid, { delete: v.bannerKey }).catch(() => {});
+          await xpCol.updateOne({ _id: v._id }, { $unset: { bannerKey: '', bannerEm: '' } }).catch(() => {});
+        }
+      }, 3600000); }
     if (connection === 'close') {
       const loggedOut = lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut;
       if (!loggedOut) start();
@@ -415,7 +423,12 @@ async function start() {
             streak: doc?.streak || 0,
             fotoBase64,
           });
-          await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️\n🪙 ${doc?.moedas || 0} moedas${doc?.titulo ? ` · 👑 ${doc.titulo}` : ''}${doc?.casadoCom ? ' · 💍 Casado(a)' : ''}` }, { quoted: msg });
+          const bannerMsg = await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️\n🪙 ${doc?.moedas || 0} moedas${doc?.titulo ? ` · 👑 ${doc.titulo}` : ''}${doc?.casadoCom ? ' · 💍 Casado(a)' : ''}` }, { quoted: msg });
+          // Banner apaga em 24h pra não encher a mídia do grupo
+          if (xpCol) {
+            await xpCol.updateOne({ groupJid: jid, userJid },
+              { $set: { bannerKey: bannerMsg.key, bannerEm: Date.now() } }, { upsert: true }).catch(() => {});
+          }
           continue;
         }
 
