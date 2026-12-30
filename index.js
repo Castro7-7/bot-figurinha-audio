@@ -13,6 +13,7 @@ import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe, podioXp, podioTemporada } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import { handleQuiz } from './quiz.js';
+import { handleZueiraFig } from './zueira-fig.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -341,6 +342,8 @@ async function start() {
           countMessage(jid, sender, msg.pushName).catch(() => {});
           if (xpCol) gainXp(sock, jid, msg).catch(() => {});
         }
+
+        if (await handleZueiraFig(sock, msg, jid, rawTextGlobal, (m.videoMessage?.caption || m.imageMessage?.caption || '').trim(), { saveMedia, quotedMedia, tmp: TMP }).catch(() => false)) continue;
 
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
