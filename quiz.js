@@ -107,8 +107,13 @@ export async function handleQuiz(sock, msg, jid, rawText, xpCol, userJid) {
   // Resposta a um quiz ativo
   const quiz = ativos.get(jid);
   if (quiz && jid.endsWith('@g.us') && !text.startsWith('#')) {
-    const limpo = text.replace(/[.!?]/g, '').trim();
-    if (quiz.respostas.includes(limpo)) {
+    const normaliza = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]/g, '').trim();
+    const limpo = normaliza(text);
+    const acertou = quiz.respostas.some((r) => {
+      const resp = normaliza(r);
+      return limpo === resp || (resp.length > 2 && limpo.split(' ').includes(resp)) || limpo.includes(resp);
+    });
+    if (acertou) {
       ativos.delete(jid);
       if (xpCol) {
         await xpCol.updateOne({ groupJid: jid, userJid },
