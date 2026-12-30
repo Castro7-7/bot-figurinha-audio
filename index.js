@@ -470,7 +470,7 @@ async function start() {
           continue;
         }
 
-        if (await handleQuiz(sock, msg, jid, rawTextGlobal, xpCol, userJid).catch(() => false)) continue;
+        if (await handleQuiz(sock, msg, jid, rawTextGlobal, xpCol, msg.key.participant).catch(() => false)) continue;
         if (await handleJogo(sock, jid, msg, text, rawTextGlobal, isGroup, xpCol).catch(() => false)) continue;
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
