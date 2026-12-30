@@ -64,6 +64,7 @@ async function askAI(question) {
     },
   );
   const data = await res.json();
+  if (!res.ok) console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300));
   return data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null;
 }
 
