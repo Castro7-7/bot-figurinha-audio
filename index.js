@@ -1176,22 +1176,13 @@ async function start() {
         if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('"') && !gruposSilenciados.has(jid)) {
           const greet = rawTextGlobal.toLowerCase().match(/\b(bom dia|boa tarde|boa noite|oi|olá|ola|eai|e aí)\b/);
           const lastGreet = greetCooldown.get(jid) || 0;
-          if (greet && Date.now() - lastGreet > 10 * 60 * 1000 && Math.random() < 0.25) {
+          const dado = 1 + Math.floor(Math.random() * 20);
+          if (greet && Date.now() - lastGreet > 10 * 60 * 1000 && dado === 7) {
             greetCooldown.set(jid, Date.now());
-            const hour = new Date().getHours();
-            const opts = greet[1].includes('dia')
-              ? ['bom dia linda.', 'Bom diaa, dormiu bem?', 'bom diaa ☀️', 'opa, bom dia', 'bom dia, acordou cedo hein']
-              : greet[1].includes('tarde')
-                ? ['boa tardee', 'boa tarde, almoçou?', 'opa boa tarde ☀️']
-                : greet[1].includes('noite')
-                  ? ['boa noitee 🌙', 'boa noite, já vai dormir?', 'opa, boa noite']
-                  : ['oii', 'eaii', 'opa', 'fala tu'];
-            const greetText = opts[Math.floor(Math.random() * opts.length)];
-            await sock.sendMessage(jid, { text: greetText }, { quoted: msg });
-            const h = chatHistory.get(jid) || [];
-            h.push({ role: 'user', parts: [{ text: `[${msg.pushName || 'alguém'}] ${rawTextGlobal}` }] });
-            h.push({ role: 'model', parts: [{ text: greetText }] });
-            chatHistory.set(jid, h.slice(-20));
+            const resposta = await askAI(`[sistema interno: alguém mandou "${rawTextGlobal}" no grupo. Responda o cumprimento de forma coerente com o contexto: se foi só educação, responda curto e natural no mesmo tom, sem inventar pergunta nada a ver tipo "já vai dormir". Se a mensagem tiver mais coisa além do cumprimento, reaja ao conteúdo. Seu jeitão de sempre, máximo 2 frases, nunca repita resposta anterior.]`, jid);
+            if (resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE') {
+              await sock.sendMessage(jid, { text: resposta }, { quoted: msg });
+            }
             continue;
           }
           // Reação ocasional a mensagem engraçada/zoação
