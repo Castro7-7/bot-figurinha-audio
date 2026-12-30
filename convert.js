@@ -76,9 +76,17 @@ export async function videoToAudioSticker(videoPath, outPath, maxSeconds = 20) {
 export async function videoToSoundSticker(inputPath, stickerPath, audioPath, maxSeconds = 20) {
   // A animação precisa caber em 1 MB; o som pode ser mais longo que ela.
   // Tenta do melhor pro mais leve até caber.
-  const attempts = [
-    [8, 8, 32], [6, 8, 35], [6, 6, 25], [4, 6, 20],
-  ];
+  // Animação com a MESMA duração do áudio, pra não reiniciar no meio do som.
+  let duration = maxSeconds;
+  try {
+    const { stdout } = await run('ffprobe', [
+      '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', inputPath,
+    ]);
+    duration = Math.min(parseFloat(stdout) || maxSeconds, maxSeconds);
+  } catch {}
+  const attempts = duration <= 8
+    ? [[duration, 10, 40], [duration, 8, 32], [duration, 6, 25]]
+    : [[duration, 6, 20], [duration, 5, 25], [duration, 4, 35], [duration, 4, 25]];
   for (const [seconds, fps, quality] of attempts) {
     await run('ffmpeg', [
       '-y', '-i', inputPath,
@@ -93,7 +101,7 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
   await addStickerMetadata(stickerPath);
   await run('ffmpeg', [
     '-y', '-i', inputPath,
-    '-t', String(maxSeconds),
+    '-t', String(duration),
     '-vn', '-map', '0:a:0',
     '-c:a', 'libopus', '-b:a', '64k', '-ar', '48000', '-ac', '1',
     audioPath,
