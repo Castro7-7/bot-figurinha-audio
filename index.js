@@ -540,6 +540,7 @@ async function start() {
           await sock.sendMessage(jid, {
             text: '🔐 *MENU SECRETO DO DONO*\n\n' +
               '📊 *"status* — tempo ligado, memória e fila\n' +
+              '🌍 *"status global* — tempo total de funcionamento\n' +
               '👥 *"grupos* — grupos onde o bot está\n' +
               '🏆 *"topgeral* — maiores XP de todos os grupos\n' +
               '📢 *"aviso* texto — manda aviso em todos os grupos\n' +
@@ -552,6 +553,20 @@ async function start() {
           }, { quoted: msg });
           continue;
         }
+
+        if (text === '"status global' && isOwner(msg)) {
+          const inicio = new Date('2020-07-09T21:49:00-03:00').getTime();
+          let seg = Math.floor((Date.now() - inicio) / 1000);
+          const anos = Math.floor(seg / 31557600); seg -= anos * 31557600;
+          const dias = Math.floor(seg / 86400); seg -= dias * 86400;
+          const horas = Math.floor(seg / 3600); seg -= horas * 3600;
+          const minutos = Math.floor(seg / 60);
+          await sock.sendMessage(jid, {
+            text: `🌍 *STATUS GLOBAL*\n\nFuncionando desde 09/07/2020 às 21:49\nTempo total: ${anos} anos, ${dias} dias, ${horas}h e ${minutos}min\n\n_DN Castro Lab ☣️_`,
+          }, { quoted: msg });
+          continue;
+        }
+
         if (text === '"status' && isOwner(msg)) {
           const up = Math.floor(process.uptime());
           const h = Math.floor(up / 3600), min = Math.floor(up % 3600 / 60);
