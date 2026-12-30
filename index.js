@@ -153,6 +153,7 @@ async function reactToSticker(imagePath, senderName) {
 let pairingRequested = false;
 let countsCol = null;
 let xpCol = null;
+let faturaCol = null;
 let legadoCol = null;
 let timerTemporada = null;
 const xpCooldown = new Map();
@@ -161,6 +162,7 @@ if (process.env.MONGODB_URI) {
   client.connect().then(() => {
     countsCol = client.db('bot-figurinha').collection('rank');
     xpCol = client.db('bot-figurinha').collection('xp');
+    faturaCol = client.db('bot-figurinha').collection('faturamento');
     legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
   }).catch((e) => console.error('Mongo rank:', e.message));
@@ -757,6 +759,34 @@ async function start() {
           }, { quoted: msg });
           continue;
         }
+
+        if (text.startsWith('"registrar ') && isOwner(msg) && faturaCol) {
+          const valor = parseFloat(rawTextGlobal.replace(/^"registrar\s*/i, '').replace(',', '.'));
+          if (!valor) { await sock.sendMessage(jid, { text: 'Manda: "registrar 25' }, { quoted: msg }); continue; }
+          const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+          await faturaCol.insertOne({ valor, ano: agora.getFullYear(), mes: agora.getMonth() + 1, em: new Date() });
+          const soma = await faturaCol.aggregate([
+            { $match: { ano: agora.getFullYear(), mes: agora.getMonth() + 1 } },
+            { $group: { _id: null, total: { $sum: '$valor' }, qtd: { $sum: 1 } } },
+          ]).toArray();
+          await sock.sendMessage(jid, { text: `🧾 Lançado R$ ${valor.toFixed(2).replace('.', ',')}. Total do mês: R$ ${(soma[0]?.total || valor).toFixed(2).replace('.', ',')} em ${soma[0]?.qtd || 1} lançamento(s).` }, { quoted: msg });
+          continue;
+        }
+        if (text.startsWith('"faturamento') && isOwner(msg) && faturaCol) {
+          const meses = { janeiro:1, fevereiro:2, marco:3, 'março':3, abril:4, maio:5, junho:6, julho:7, agosto:8, setembro:9, outubro:10, novembro:11, dezembro:12 };
+          const partes = text.replace('"faturamento', '').trim().split(/\s+/);
+          const mes = meses[partes[0]] || parseInt(partes[0], 10);
+          const ano = parseInt(partes[1], 10) || new Date().getFullYear();
+          if (!mes) { await sock.sendMessage(jid, { text: 'Manda: "faturamento janeiro 2026' }, { quoted: msg }); continue; }
+          const soma = await faturaCol.aggregate([
+            { $match: { ano, mes } },
+            { $group: { _id: null, total: { $sum: '$valor' }, qtd: { $sum: 1 } } },
+          ]).toArray();
+          const nomeMes = Object.keys(meses).find((k) => meses[k] === mes);
+          await sock.sendMessage(jid, { text: `📊 Faturamento de ${nomeMes} de ${ano}: R$ ${(soma[0]?.total || 0).toFixed(2).replace('.', ',')} (${soma[0]?.qtd || 0} lançamento(s)).` }, { quoted: msg });
+          continue;
+        }
+
         if (text.startsWith('"preco ') && isOwner(msg)) {
           const valor = parseFloat(rawTextGlobal.replace(/^"preco\s*/i, '').replace(',', '.'));
           if (!valor) { await sock.sendMessage(jid, { text: 'Manda: "preco 25' }, { quoted: msg }); continue; }
