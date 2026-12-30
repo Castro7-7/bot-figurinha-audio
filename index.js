@@ -13,11 +13,11 @@ import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe, podioXp, podioTemporada } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import { handleQuiz } from './quiz.js';
-import { handleZueiraFig } from './zueira-fig.js';
-import { handleZueiraBrinc } from './zueira-brinc.js';
-import { handleZueiraJogos } from './zueira-jogos.js';
-import { handleZueiraUtil, avisoAfk } from './zueira-util.js';
-import { handleZueiraAdm, moderacao, boasVindas, iniciaAgendas } from './zueira-adm.js';
+import { handleFigurinhas } from './figurinhas.js';
+import { handleBrincadeiras } from './brincadeiras.js';
+import { handleJogos } from './jogos.js';
+import { handleUtilidades, avisoAfk } from './utilidades.js';
+import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './administracao.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -349,17 +349,17 @@ async function start() {
           if (xpCol) gainXp(sock, jid, msg).catch(() => {});
         }
 
-        if (await handleZueiraFig(sock, msg, jid, rawTextGlobal, (m.videoMessage?.caption || m.imageMessage?.caption || '').trim(), { saveMedia, quotedMedia, tmp: TMP }).catch(() => false)) continue;
+        if (await handleFigurinhas(sock, msg, jid, rawTextGlobal, (m.videoMessage?.caption || m.imageMessage?.caption || '').trim(), { saveMedia, quotedMedia, tmp: TMP }).catch(() => false)) continue;
 
-        if (await handleZueiraBrinc(sock, msg, jid, rawTextGlobal, { askAI, isGroup }).catch(() => false)) continue;
+        if (await handleBrincadeiras(sock, msg, jid, rawTextGlobal, { askAI, isGroup }).catch(() => false)) continue;
 
-        if (await handleZueiraJogos(sock, msg, jid, rawTextGlobal, { isGroup }).catch(() => false)) continue;
+        if (await handleJogos(sock, msg, jid, rawTextGlobal, { isGroup }).catch(() => false)) continue;
 
         avisoAfk(sock, msg, jid);
-        if (await handleZueiraUtil(sock, msg, jid, rawTextGlobal, { isGroup, saveMedia, quotedMedia, tmp: TMP, enqueueSticker }).catch(() => false)) continue;
+        if (await handleUtilidades(sock, msg, jid, rawTextGlobal, { isGroup, saveMedia, quotedMedia, tmp: TMP, enqueueSticker }).catch(() => false)) continue;
 
         if (isGroup && await moderacao(sock, msg, jid, rawTextGlobal, { settingsOf, isOwner }).catch(() => false)) continue;
-        if (await handleZueiraAdm(sock, msg, jid, rawTextGlobal, (m.imageMessage?.caption || '').trim(), { settingsOf, isOwner, isGroup, saveMedia }).catch(() => false)) continue;
+        if (await handleAdministracao(sock, msg, jid, rawTextGlobal, (m.imageMessage?.caption || '').trim(), { settingsOf, isOwner, isGroup, saveMedia }).catch(() => false)) continue;
 
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
