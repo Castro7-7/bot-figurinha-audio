@@ -201,6 +201,21 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     return true;
   }
 
+  if (text.startsWith('#apostar')) {
+    const alvo = mencionado(msg);
+    const valor = parseInt((rawText.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10) || 50;
+    if (!alvo) { await send('Manda assim: #apostar @pessoa 100'); return true; }
+    if (alvo === userJid) { await send('Apostar contra si mesmo? Você ganha e perde ao mesmo tempo 😂'); return true; }
+    const d = await doc();
+    if ((d?.moedas || 0) < valor) { await send(`Você só tem ${d?.moedas || 0} moedas, não cobre a aposta de ${valor} 😂`); return true; }
+    pendentes.set(`${jid}:${alvo}`, { tipo: 'aposta', de: userJid, valor, nomeDe: nome });
+    await sock.sendMessage(jid, {
+      text: `🪙 *${nome}* chamou @${alvo.split('@')[0]} pra apostar ${valor} moedas no cara ou coroa! Manda *#aceitar* pra apostar ou *#recusar* pra correr.`,
+      mentions: [alvo],
+    });
+    return true;
+  }
+
   if (text.startsWith('#casar')) {
     const alvo = mencionado(msg);
     if (!alvo) { await send('Manda assim: #casar @pessoa'); return true; }
@@ -228,13 +243,28 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     if (!p) { await send('Aceitar o quê? Ninguém te chamou pra nada 😂'); return true; }
     pendentes.delete(`${jid}:${userJid}`);
     if (text === '#recusar') {
-      await send(p.tipo === 'duelo' ? `🐔 *${nome}* correu do duelo. Vergonha.` : `💔 *${nome}* recusou o pedido. F no chat.`);
+      await send(p.tipo === 'duelo' ? `🐔 *${nome}* correu do duelo. Vergonha.` : p.tipo === 'aposta' ? `🐔 *${nome}* correu da aposta. Medo de perder, né.` : `💔 *${nome}* recusou o pedido. F no chat.`);
       return true;
     }
     if (p.tipo === 'casamento') {
       await xpCol.updateOne({ groupJid: jid, userJid }, { $set: { casadoCom: p.de } }, { upsert: true });
       await xpCol.updateOne({ groupJid: jid, userJid: p.de }, { $set: { casadoCom: userJid } }, { upsert: true });
       await send(`💒 *${p.nomeDe}* e *${nome}* estão casados! Que dure até o próximo #divorciar 🎉`);
+      return true;
+    }
+    if (p.tipo === 'aposta') {
+      const [d1, d2] = await Promise.all([xpCol.findOne({ groupJid: jid, userJid: p.de }), doc()]);
+      if ((d1?.moedas || 0) < p.valor || (d2?.moedas || 0) < p.valor) {
+        await send('Alguém não tem moeda suficiente mais. Aposta cancelada.');
+        return true;
+      }
+      const cara = Math.random() < 0.5;
+      const vencedor = cara ? p.de : userJid;
+      const perdedor = cara ? userJid : p.de;
+      const nomeVencedor = cara ? p.nomeDe : nome;
+      await xpCol.updateOne({ groupJid: jid, userJid: vencedor }, { $inc: { moedas: p.valor } }, { upsert: true });
+      await xpCol.updateOne({ groupJid: jid, userJid: perdedor }, { $inc: { moedas: -p.valor } }, { upsert: true });
+      await send(`🪙 A moeda girou... deu *${cara ? 'CARA' : 'COROA'}*! *${nomeVencedor}* levou ${p.valor} moedas! 🏆`);
       return true;
     }
     // Duelo: nível maior tem mais chance
