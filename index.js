@@ -11,7 +11,7 @@ import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe } from './xp.js';
-import { handleJogo, talvezCaixaSurpresa } from './jogo.js';
+import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -192,7 +192,7 @@ async function gainXp(sock, groupJid, msg) {
   if (missaoCompleta) {
     await sock.sendMessage(groupJid, { react: { text: '🎯', key: msg.key } }).catch(() => {});
   }
-  talvezCaixaSurpresa(sock, groupJid).catch(() => {});
+  alimentaBarraCaixa(groupJid);
   const levelBefore = nivelDe(before);
   const levelAfter = nivelDe(xp);
   if (levelAfter > levelBefore) {
@@ -264,7 +264,7 @@ async function start() {
       console.log('Escaneie o QR code com o WhatsApp do número do bot:');
       qrcode.generate(qr, { small: true });
     }
-    if (connection === 'open') console.log('Bot conectado.');
+    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol); }
     if (connection === 'close') {
       const loggedOut = lastDisconnect?.error?.output?.statusCode === DisconnectReason.loggedOut;
       if (!loggedOut) start();

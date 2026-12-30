@@ -5,14 +5,43 @@ const pendentes = new Map(); // grupo:alvo -> { tipo, de, valor, nomeDe }
 const roubos = new Map(); // grupo:user -> timestamp
 const caixas = new Map(); // grupo -> { premio }
 
-export async function talvezCaixaSurpresa(sock, groupJid) {
-  if (caixas.has(groupJid) || Math.random() > 0.01) return;
+// Barra de chance da caixa: enche com conversa e com o tempo, mesmo parado
+const barraCaixa = new Map(); // grupo -> 0..100
+const ultimaCaixa = new Map();
+let timerCaixa = null;
+
+export function alimentaBarraCaixa(groupJid) {
+  barraCaixa.set(groupJid, Math.min(100, (barraCaixa.get(groupJid) || 0) + 2));
+}
+
+async function soltaCaixa(sock, groupJid) {
   const premio = 50 + Math.floor(Math.random() * 200);
   caixas.set(groupJid, { premio });
+  barraCaixa.set(groupJid, 0);
+  ultimaCaixa.set(groupJid, Date.now());
   await sock.sendMessage(groupJid, {
     text: `🎁 *CAIXA SURPRESA!* Quem mandar *#pegar* primeiro leva ${premio} moedas!`,
   }).catch(() => {});
-  setTimeout(() => caixas.delete(groupJid), 5 * 60 * 1000);
+  setTimeout(() => caixas.delete(groupJid), 10 * 60 * 1000);
+}
+
+export function iniciaTimerCaixa(sock, xpColRef) {
+  if (timerCaixa) clearInterval(timerCaixa);
+  timerCaixa = setInterval(async () => {
+    const xpCol = xpColRef();
+    if (!xpCol) return;
+    const grupos = await xpCol.distinct('groupJid').catch(() => []);
+    for (const groupJid of grupos) {
+      if (caixas.has(groupJid)) continue;
+      // mínimo de 2 horas entre caixas no mesmo grupo
+      if (Date.now() - (ultimaCaixa.get(groupJid) || 0) < 2 * 3600000) continue;
+      // barra enche sozinha com o tempo: +6 a cada 10 minutos
+      const barra = Math.min(100, (barraCaixa.get(groupJid) || 0) + 6);
+      barraCaixa.set(groupJid, barra);
+      // chance de soltar = barra% a cada checagem de 10 min
+      if (Math.random() * 100 < barra) await soltaCaixa(sock, groupJid);
+    }
+  }, 10 * 60 * 1000);
 }
 
 function mencionado(msg) {
