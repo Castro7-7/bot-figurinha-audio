@@ -14,6 +14,7 @@ import { bannerPerfil, nivelDe, patenteDe, podioXp, podioTemporada } from './xp.
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import { handleQuiz } from './quiz.js';
 import { handleZueiraFig } from './zueira-fig.js';
+import { handleZueiraBrinc } from './zueira-brinc.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -344,6 +345,8 @@ async function start() {
         }
 
         if (await handleZueiraFig(sock, msg, jid, rawTextGlobal, (m.videoMessage?.caption || m.imageMessage?.caption || '').trim(), { saveMedia, quotedMedia, tmp: TMP }).catch(() => false)) continue;
+
+        if (await handleZueiraBrinc(sock, msg, jid, rawTextGlobal, { askAI, isGroup }).catch(() => false)) continue;
 
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
