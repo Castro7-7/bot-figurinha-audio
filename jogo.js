@@ -5,6 +5,7 @@ import sharp from 'sharp';
 const pendentes = new Map(); // grupo:alvo -> { tipo, de, valor, nomeDe }
 const roubos = new Map(); // grupo:user -> timestamp
 const caixas = new Map(); // grupo -> { premio }
+const vitrines = new Map(); // grupo:user -> chave da foto da loja
 
 // Barra de chance da caixa: enche com conversa e com o tempo, mesmo parado
 const barraCaixa = new Map(); // grupo -> 0..100
@@ -95,11 +96,28 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
   if (text === '#loja') {
     const d = await doc();
     const img = await vitrineLoja(d?.moedas || 0);
-    await sock.sendMessage(jid, { image: img, caption: 'Compre com #comprar 1, 2, 3 ou 4. Título: #comprar 1 Seu Título' }, { quoted: msg });
+    const enviada = await sock.sendMessage(jid, { image: img, caption: 'Compre com #comprar 1, 2, 3 ou 4. Título: #comprar 1 Seu Título' }, { quoted: msg });
+    const chave = `${jid}:${userJid}`;
+    const anterior = vitrines.get(chave);
+    if (anterior) await sock.sendMessage(jid, { delete: anterior }).catch(() => {});
+    vitrines.set(chave, enviada.key);
+    // Sem compra em 5 minutos, apaga a foto pra não pesar no grupo
+    setTimeout(async () => {
+      if (vitrines.get(chave) === enviada.key) {
+        vitrines.delete(chave);
+        await sock.sendMessage(jid, { delete: enviada.key }).catch(() => {});
+      }
+    }, 5 * 60 * 1000);
     return true;
   }
 
   if (text.startsWith('#comprar')) {
+    const chaveVitrine = `${jid}:${userJid}`;
+    const fotoLoja = vitrines.get(chaveVitrine);
+    if (fotoLoja) {
+      vitrines.delete(chaveVitrine);
+      await sock.sendMessage(jid, { delete: fotoLoja }).catch(() => {});
+    }
     const d = await doc();
     const moedas = d?.moedas || 0;
     if (text.startsWith('#comprar titulo') || text.startsWith('#comprar 1')) {
