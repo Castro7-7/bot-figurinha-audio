@@ -11,6 +11,9 @@ import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
 import http from 'node:http';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const execFileP = promisify(execFile);
 import { MongoClient } from 'mongodb';
 
 // Prefixo que a pessoa manda junto com o vídeo (na legenda).
@@ -262,6 +265,36 @@ async function start() {
           await sock.sendMessage(jid, {
             text: `🎁 O sorteado foi @${winner.split('@')[0]}! Parabéns! 🎉`,
             mentions: [winner],
+          });
+          continue;
+        }
+
+        // #faudio + link (TikTok etc.): baixa o vídeo sem marca d'água e faz a figurinha
+        const linkMatch = rawText.match(/^#faudio\s+(https?:\/\/\S+)/i);
+        if (linkMatch) {
+          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
+          enqueueSticker(sock, jid, msg, async () => {
+            const input = path.join(TMP, `${Date.now()}-link.mp4`);
+            try {
+              await execFileP('yt-dlp', [
+                '-f', 'mp4/best', '--no-playlist', '--max-filesize', '50M',
+                '-o', input, linkMatch[1],
+              ], { timeout: 120000 });
+            } catch (e) {
+              console.error('yt-dlp:', e.message);
+              await sock.sendMessage(jid, { text: 'Não consegui baixar esse vídeo. Link privado, quebrado ou o site bloqueou. Manda o vídeo direto que eu faço.' }, { quoted: msg });
+              return;
+            }
+            const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
+            const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
+            await videoToSoundSticker(input, stickerOut, audioOut, MAX_SEGUNDOS);
+            await sock.sendMessage(jid, {
+              sticker: await fs.readFile(stickerOut),
+              sound: { url: audioOut },
+            }, { quoted: msg });
+            await fs.rm(input, { force: true });
+            await fs.rm(stickerOut, { force: true });
+            await fs.rm(audioOut, { force: true });
           });
           continue;
         }
