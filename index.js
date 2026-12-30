@@ -638,6 +638,36 @@ async function start() {
         }
 
 
+
+        // "efeito fina|grossa|robo|eco|rapido|lento marcando um áudio
+        if (text.startsWith('"efeito')) {
+          const efeito = rawTextGlobal.replace(/^"efeito\s*/i, '').trim().toLowerCase();
+          const filtros = {
+            fina: 'asetrate=48000*1.6,aresample=48000,atempo=0.625',
+            grossa: 'asetrate=48000*0.6,aresample=48000,atempo=1.667',
+            robo: 'afftfilt=real=\'hypot(re,im)*sin(0)\':imag=\'hypot(re,im)*cos(0)\':win_size=512:overlap=0.75',
+            eco: 'aecho=0.8:0.9:1000:0.3',
+            rapido: 'atempo=1.6',
+            lento: 'atempo=0.6',
+          };
+          const alvoAudio = quotedMedia(msg);
+          const temAudio = alvoAudio?.message?.audioMessage || alvoAudio?.message?.videoMessage;
+          if (!filtros[efeito] || !temAudio) {
+            await sock.sendMessage(jid, { text: 'Marca um áudio e manda: "efeito fina, grossa, robo, eco, rapido ou lento' }, { quoted: msg });
+            continue;
+          }
+          try {
+            const entrada = await saveMedia(alvoAudio, sock, 'ogg');
+            const saida = entrada.replace(/\.ogg$/, '-efeito.ogg');
+            await execFileP('ffmpeg', ['-y', '-i', entrada, '-af', filtros[efeito], '-c:a', 'libopus', '-b:a', '64k', saida]);
+            await sock.sendMessage(jid, { audio: { url: saida }, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
+          } catch (e) {
+            console.error('efeito:', e.message);
+            await sock.sendMessage(jid, { text: 'Deu erro no efeito. Tenta outro áudio.' }, { quoted: msg });
+          }
+          continue;
+        }
+
         // "letra artista - música
         if (text.startsWith('"letra')) {
           const pedido = rawTextGlobal.replace(/^"letra\s*/i, '').trim();
