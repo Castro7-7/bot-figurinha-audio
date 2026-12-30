@@ -391,7 +391,8 @@ async function start() {
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
-          console.log('figurinha recebida', Object.keys(m));
+          // Chance pequena de reagir, pra não responder toda figurinha
+          if (Math.random() > 0.2) continue;
           try {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
