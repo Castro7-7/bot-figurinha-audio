@@ -888,42 +888,42 @@ async function start() {
 
         if (text === '"ajuda' || text === '"menu') {
           await sock.sendMessage(jid, { text:
-            '☣️ *DN BOT — DN Castro Lab* ☣️\n' +
-            '_Comandos pra todo mundo_\n\n' +
+            '☣️ *DN BOT — DN Castro Lab* ☣️\n\n' +
             '🎨 *FIGURINHAS*\n' +
             '🎧 *"faudio* + vídeo ou link — figurinha com áudio\n' +
-            '🖼️ *"f* + imagem, vídeo ou link — figurinha normal\n\n' +
+            '🖼️ *"f* + imagem, vídeo ou link — figurinha normal\n' +
+            '✍️ *"ttp texto* · *"attp texto* — texto vira figurinha\n' +
+            '🟩 *"brat texto* e cores: bratbranco, bratrosa, bratpreto, bratvinho, bratazul, bratanimado\n' +
+            '🔄 *"toimg* · *"togif* · *"take nome* · *"qc*\n' +
+            '📸 *"redonda* · *"wasted* · *"preso* · *"rip* · *"procurado*\n' +
+            '🎞️ *"desfoque* · *"pixel* · *"inverter* · *"cinza* · *"sepia* · *"espelho* · *"triste* · *"brilho* · *"contraste*\n\n' +
             '👥 *GRUPO*\n' +
-            '👤 *"perfil* — seu banner com nível e patente\n' +
-            '🏆 *"rank* — top 10 que mais mandam mensagem\n' +
-            '🏅 *"podio* — pódio de XP do mês\n' +
-            '🎁 *"sorteio* — sorteia uma pessoa do grupo\n\n' +
+            '👤 *"perfil* · 🏆 *"rank* · 🏅 *"podio* · 🎁 *"sorteio*\n' +
+            '💘 *"casal* · 📋 *"lista* · 🎂 *"niver* · 💤 *"afk*\n\n' +
             '🎮 *JOGO*\n' +
-            '🛒 *"loja* · *"comprar número*\n' +
-            '🎯 *"missoes* · 🎁 *"pegar* a caixa surpresa\n' +
-            '⚔️ *"duelo @pessoa valor* · 🪙 *"apostar @pessoa valor*\n' +
-            '🦹 *"roubar @pessoa*\n' +
-            '💍 *"casar @pessoa* · 💔 *"divorciar*\n' +
-            '✅ *"aceitar* · ❌ *"recusar*\n\n' +
+            '🛒 *"loja* · *"comprar* · 🎯 *"missoes* · 🎁 *"pegar*\n' +
+            '⚔️ *"duelo* · 🪙 *"apostar* · 🦹 *"roubar*\n' +
+            '💍 *"casar* · 💔 *"divorciar* · ✅ *"aceitar* · ❌ *"recusar*\n' +
+            '🪢 *"forca* · 🔤 *"anagrama* · ❌ *"velha @pessoa*\n' +
+            '✂️ *"ppt* · 🏳️ *"bandeira* · 🧮 *"matematica* · ✏️ *"adedonha*\n' +
+            '🏆 *"rankjogos* · 🛑 *"parar*\n\n' +
             '🎲 *DIVERSÃO*\n' +
-            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta*\n' +
-            '🧠 *"quiz* · 💘 *"ship @pessoa @pessoa*\n' +
-            '🤐 *"verdade* · 🔥 *"desafio*\n' +
-            '🖤 *"frase* · 🍀 *"sorte*\n' +
-            '📊 *"enquete* pergunta | opção | opção\n\n' +
-            '🌤️ *UTILIDADE*\n' +
-            '🌤️ *"clima cidade*\n' +
-            '🧐 *"analisar* + foto — a IA é sincera\n' +
-            '🌐 *"traduzir* texto\n' +
-            '🎵 *"letra* Artista - Música\n' +
-            '🎙️ *"efeito* fina/grossa/robo/eco marcando áudio\n' +
+            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta* · 🧠 *"quiz*\n' +
+            '💘 *"ship* · 🤐 *"verdade* · 🔥 *"desafio*\n' +
+            '😂 *"piada* · 😏 *"cantada* · 💡 *"conselho* · 🤯 *"fato*\n' +
+            '🤔 *"charada* · 🍻 *"eununca* · 🍾 *"vod*\n' +
+            '🎱 *"pergunta* · 🎲 *"chance* · 🤔 *"escolher* · 🔢 *"numero*\n' +
+            '📏 *"medidores* · 💞 *"interacoes* · 🎁 *"amigosecreto*\n' +
+            '🖤 *"frase* · 🍀 *"sorte* · 📊 *"enquete*\n\n' +
+            '🧰 *UTILIDADE*\n' +
+            '⬇️ *"baixar link* · 🎵 *"play nome* · 🎬 *"playvideo*\n' +
+            '🌤️ *"clima* · 🧐 *"analisar* · 🌐 *"traduzir*\n' +
+            '🎵 *"letra* · 🎙️ *"efeito* · 🔊 *"falar* · 🎧 *"tomp3*\n' +
+            '💱 *"moedas* · *"converter* · 📍 *"cep* · 📞 *"ddd*\n' +
+            '📅 *"feriados* · 📚 *"wiki* · 🔗 *"encurtar* · 🧮 *"calc*\n' +
+            '♈ *"signo* · ✨ *"fazernick* · 🔗 *"link* · 📝 *"notas*\n' +
+            '⏰ *"lembrete* · *"lembretes*\n' +
             '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
-            '✨ *NOVOS*\n' +
-            '🎨 *"ttp* · *"attp* · *"brat* · *"toimg* · *"qc*\n' +
-            '💘 *"casal* · *"piada* · *"cantada* · *"medidores* · *"interacoes*\n' +
-            '🎮 *"forca* · *"velha* · *"ppt* · *"bandeira* · *"matematica*\n' +
-            '⬇️ *"baixar link* · 🎵 *"play nome* · *"moedas* · *"wiki*\n' +
-            '⏰ *"lembrete* · 📋 *"lista* · 🎂 *"niver*\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
         }
