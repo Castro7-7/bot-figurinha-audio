@@ -391,8 +391,9 @@ async function start() {
             const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim();
             if (txt) {
               await sock.sendMessage(jid, { text: txt }, { quoted: msg });
-              pushHistory(jid, `${msg.pushName || 'Pessoa'}: [mandou uma foto${caption ? ` com legenda "${caption}"` : ''}]`);
-              pushHistory(jid, `Você: ${txt}`);
+              const h = chatHistory.get(jid) || [];
+              h.push(`${msg.pushName || 'Pessoa'}: [mandou uma foto${caption ? ` com legenda "${caption}"` : ''}]`, `Você: ${txt}`);
+              chatHistory.set(jid, h.slice(-20));
             }
             await fs.rm(imgPath, { force: true });
           } catch (e) { console.error('foto DM:', e.message); }
