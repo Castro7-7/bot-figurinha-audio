@@ -53,30 +53,32 @@ async function vitrineLoja(moedas) {
     { n: '3', emoji: '⬆️', nome: '+100 XP', desc: 'Sobe de nível mais rápido', preco: '200', cor: '#38b6ff' },
     { n: '4', emoji: '🛡️', nome: 'Escudo anti-roubo', desc: 'Protege suas moedas por 24h', preco: '300', cor: '#2ee59d' },
   ];
-  let cards = '';
+  let linhas = '';
   itens.forEach((it, i) => {
-    const x = 50 + (i % 2) * 470, y = 190 + Math.floor(i / 2) * 240;
-    cards += `<rect x="${x}" y="${y}" width="430" height="210" rx="24" fill="#ffffff" opacity="0.06"/>
-    <rect x="${x}" y="${y}" width="430" height="210" rx="24" fill="none" stroke="${it.cor}" stroke-width="3" opacity="0.85"/>
-    <circle cx="${x + 42}" cy="${y + 42}" r="26" fill="${it.cor}"/>
-    <text x="${x + 42}" y="${y + 53}" font-size="30" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.n}</text>
-    <text x="${x + 215}" y="${y + 92}" font-size="64" text-anchor="middle">${it.emoji}</text>
-    <text x="${x + 215}" y="${y + 140}" font-size="31" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">${it.nome}</text>
-    <text x="${x + 215}" y="${y + 172}" font-size="23" font-family="sans-serif" fill="#c9c9da" text-anchor="middle">${it.desc}</text>
-    <rect x="${x + 150}" y="${y + 180}" width="130" height="24" rx="12" fill="${it.cor}"/>
-    <text x="${x + 215}" y="${y + 198}" font-size="19" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.preco} moedas</text>`;
+    const y = 190 + i * 150;
+    linhas += `
+    <rect x="50" y="${y}" width="900" height="130" rx="24" fill="#ffffff" opacity="0.06"/>
+    <rect x="50" y="${y}" width="900" height="130" rx="24" fill="none" stroke="${it.cor}" stroke-width="3" opacity="0.9"/>
+    <circle cx="115" cy="${y + 65}" r="38" fill="${it.cor}" filter="url(#glow)"/>
+    <text x="115" y="${y + 79}" font-size="42" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.n}</text>
+    <text x="205" y="${y + 88}" font-size="66" text-anchor="middle">${it.emoji}</text>
+    <text x="270" y="${y + 58}" font-size="38" font-family="sans-serif" font-weight="bold" fill="#ffffff">${it.nome}</text>
+    <text x="270" y="${y + 98}" font-size="27" font-family="sans-serif" fill="#c9c9da">${it.desc}</text>
+    <rect x="730" y="${y + 28}" width="190" height="74" rx="20" fill="${it.cor}" filter="url(#glow)"/>
+    <text x="825" y="${y + 68}" font-size="40" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.preco} 🪙</text>
+    <text x="825" y="${y + 94}" font-size="19" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">MOEDAS</text>`;
   });
-  const svg = `<svg width="1000" height="760" xmlns="http://www.w3.org/2000/svg">
+  const svg = `<svg width="1000" height="880" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1030"/><stop offset="1" stop-color="#0a0616"/></linearGradient>
-  <radialGradient id="halo" cx="0.5" cy="0.1" r="0.6"><stop offset="0" stop-color="#b45cff" stop-opacity="0.35"/><stop offset="1" stop-color="#b45cff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="halo" cx="0.5" cy="0.08" r="0.55"><stop offset="0" stop-color="#b45cff" stop-opacity="0.35"/><stop offset="1" stop-color="#b45cff" stop-opacity="0"/></radialGradient>
   <pattern id="tex" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="26" stroke="#ffffff" stroke-width="1" opacity="0.05"/></pattern>
   <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-  <rect width="1000" height="760" fill="url(#bg)"/><rect width="1000" height="760" fill="url(#tex)"/><rect width="1000" height="760" fill="url(#halo)"/>
-  <rect x="10" y="10" width="980" height="740" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
+  <rect width="1000" height="880" fill="url(#bg)"/><rect width="1000" height="880" fill="url(#tex)"/><rect width="1000" height="880" fill="url(#halo)"/>
+  <rect x="10" y="10" width="980" height="860" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
   <text x="500" y="92" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">🛒 LOJA DN</text>
-  <text x="500" y="140" font-size="30" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas 🪙 · compre com #comprar + número</text>
-  ${cards}
-  <text x="500" y="722" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
+  <text x="500" y="142" font-size="31" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas 🪙 · compre com #comprar + número</text>
+  ${linhas}
+  <text x="500" y="842" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
   </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
