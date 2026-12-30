@@ -66,7 +66,29 @@ export async function handleQuiz(sock, msg, jid, rawText, xpCol, userJid) {
       await sock.sendMessage(jid, { text: 'Já tem um quiz rolando, responde esse primeiro 😂' }, { quoted: msg });
       return true;
     }
-    const [pergunta, respostas] = PERGUNTAS[Math.floor(Math.random() * PERGUNTAS.length)];
+    // Pergunta gerada pela IA na hora: nunca repete. Banco fixo é só reserva.
+    let pergunta, respostas;
+    try {
+      const temas = ['geografia', 'história do Brasil', 'ciência', 'futebol', 'música brasileira', 'cinema', 'animais', 'matemática fácil', 'cultura geral', 'tecnologia', 'comida', 'esportes'];
+      const tema = temas[Math.floor(Math.random() * temas.length)];
+      let res;
+      for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: `Crie UMA pergunta de quiz sobre ${tema}, nível fácil a médio, resposta curta de 1 a 3 palavras. Responda SOMENTE um JSON válido, sem markdown: {"pergunta":"...","respostas":["resposta principal","variação sem acento","outra variação aceitável"]}. Inclua variações com e sem acento e sinônimos óbvios. Número aleatório pra variar: ${Math.random()}` }] }] }),
+        });
+        if (res.ok || res.status !== 503) break;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+      const parsed = JSON.parse(txt.replace(/```json|```/g, '').trim());
+      pergunta = parsed.pergunta;
+      respostas = parsed.respostas.map((r) => String(r).toLowerCase().trim());
+      if (!pergunta || !respostas.length) throw new Error('quiz IA inválido');
+    } catch (e) {
+      [pergunta, respostas] = PERGUNTAS[Math.floor(Math.random() * PERGUNTAS.length)];
+    }
     const premio = 50 + Math.floor(Math.random() * 101); // 50 a 150
     ativos.set(jid, { respostas, premio, expira: Date.now() + 60000 });
     await sock.sendMessage(jid, {
