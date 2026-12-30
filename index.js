@@ -16,6 +16,7 @@ import { handleQuiz } from './quiz.js';
 import { handleZueiraFig } from './zueira-fig.js';
 import { handleZueiraBrinc } from './zueira-brinc.js';
 import { handleZueiraJogos } from './zueira-jogos.js';
+import { handleZueiraUtil, avisoAfk } from './zueira-util.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -350,6 +351,9 @@ async function start() {
         if (await handleZueiraBrinc(sock, msg, jid, rawTextGlobal, { askAI, isGroup }).catch(() => false)) continue;
 
         if (await handleZueiraJogos(sock, msg, jid, rawTextGlobal, { isGroup }).catch(() => false)) continue;
+
+        avisoAfk(sock, msg, jid);
+        if (await handleZueiraUtil(sock, msg, jid, rawTextGlobal, { isGroup, saveMedia, quotedMedia, tmp: TMP, enqueueSticker }).catch(() => false)) continue;
 
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
