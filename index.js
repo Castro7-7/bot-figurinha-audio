@@ -686,8 +686,20 @@ async function start() {
           };
           const parecido = conhecidos.map((c) => [c, distancia(digitado, c)]).sort((x, y) => x[1] - y[1])[0];
           const zoada = parecido && parecido[1] <= 2
-            ? `Kkkkk "${digitado}"? Aprende a digitar, campeão. Você quis dizer *${parecido[0]}* 😂`
-            : `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂`;
+            ? [
+                `Kkkkk "${digitado}"? Aprende a digitar, campeão. Você quis dizer *${parecido[0]}* 😂`,
+                `${digitado}?? Teu teclado tá de sacanagem contigo. É *${parecido[0]}* 🤣`,
+                `Errou feio, errou rude. O comando é *${parecido[0]}*, não "${digitado}" 💀`,
+                `Quase. Só faltou acertar as letras. Tenta *${parecido[0]}* 😅`,
+                `"${digitado}" kkkkk o corretor desistiu de você. É *${parecido[0]}*`,
+                `Digitou com o cotovelo? É *${parecido[0]}*, gênio 😂`,
+              ][Math.floor(Math.random() * 6)]
+            : [
+                `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂`,
+                `"${rawText}"? Isso aí nem no meu dicionário tem. #menu, vai 🤣`,
+                `Inventou comando novo e não me avisou? Manda #menu 💀`,
+                `Esse aí eu não conheço não. #menu pra ver os de verdade 😅`,
+              ][Math.floor(Math.random() * 4)];
           await sock.sendMessage(jid, { text: zoada }, { quoted: msg });
           continue;
         }
