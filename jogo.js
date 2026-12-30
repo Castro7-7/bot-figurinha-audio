@@ -74,7 +74,7 @@ async function vitrineLoja(moedas) {
   <pattern id="tex" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="26" stroke="#ffffff" stroke-width="1" opacity="0.05"/></pattern>
   <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
   <rect width="1000" height="880" fill="url(#bg)"/><rect width="1000" height="880" fill="url(#tex)"/><rect width="1000" height="880" fill="url(#halo)"/>
-  <rect x="10" y="10" width="980" height="860" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
+  <rect x="30" y="30" width="940" height="820" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
   <text x="500" y="92" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">🛒 LOJA DN</text>
   <text x="500" y="142" font-size="31" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas 🪙 · compre com #comprar + número</text>
   ${linhas}

@@ -110,7 +110,7 @@ export async function bannerPerfil({ nome, xp, level, posicao, mensagens, streak
   <rect width="1000" height="420" fill="url(#halo)"/>
   ${particulas}
   <text x="950" y="380" font-size="300" font-family="sans-serif" font-weight="bold" fill="${p.destaque}" opacity="${0.07 + g * 0.025}" text-anchor="end">${level}</text>
-  <rect x="10" y="10" width="980" height="400" rx="28" fill="none" stroke="url(#metal)" stroke-width="${2 + g * 1.4}"/>
+  <rect x="30" y="30" width="940" height="360" rx="28" fill="none" stroke="url(#metal)" stroke-width="${2 + g * 1.4}"/>
   ${coroa}
   ${anel}
   ${foto}
