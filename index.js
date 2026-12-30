@@ -20,8 +20,8 @@ const execFileP = promisify(execFile);
 import { MongoClient } from 'mongodb';
 
 // Prefixo que a pessoa manda junto com o vídeo (na legenda).
-const PREFIXO = '@faudio';
-const PREFIXO_STICKER = '@f';
+const PREFIXO = '"faudio';
+const PREFIXO_STICKER = '"f';
 const MAX_SEGUNDOS = 20;
 
 const TMP = path.resolve('tmp');
@@ -336,14 +336,14 @@ async function start() {
           if (xpCol) gainXp(sock, jid, msg).catch(() => {});
         }
 
-        // @analisar + foto (legenda ou marcando): IA crítica e sincera
-        const analisarAlvo = caption.startsWith('@analisar') ? msg
-          : (text.startsWith('@analisar') && quotedMedia(msg)?.message?.imageMessage ? quotedMedia(msg) : null);
+        // "analisar + foto (legenda ou marcando): IA crítica e sincera
+        const analisarAlvo = caption.startsWith('"analisar') ? msg
+          : (text.startsWith('"analisar') && quotedMedia(msg)?.message?.imageMessage ? quotedMedia(msg) : null);
         if (analisarAlvo) {
           await sock.sendMessage(jid, { react: { text: '🧐', key: msg.key } });
           try {
             const imgPath = await saveMedia(analisarAlvo, sock, 'jpg');
-            const pergunta = (caption || rawTextGlobal).replace(/^@analisar\s*/i, '').trim();
+            const pergunta = (caption || rawTextGlobal).replace(/^"analisar\s*/i, '').trim();
             const img = await fs.readFile(imgPath);
             let res;
             for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
@@ -362,29 +362,29 @@ async function start() {
             await sock.sendMessage(jid, { text: txt }, { quoted: msg });
             await fs.rm(imgPath, { force: true });
           } catch (e) {
-            console.error('@analisar:', e.message);
+            console.error('"analisar:', e.message);
             await sock.sendMessage(jid, { text: 'Deu erro analisando. Manda a foto de novo.' }, { quoted: msg });
           }
           continue;
         }
 
-        if (text.startsWith('@analisar')) {
+        if (text.startsWith('"analisar')) {
           await sock.sendMessage(jid, { text: [
-            'Kkkkk analisar o quê, o ar? Manda a foto com @analisar na legenda, ou marca uma foto e escreve @analisar 😂',
-            'Cadê a foto, gênio? @analisar vai na legenda da foto ou marcando uma 🤣',
+            'Kkkkk analisar o quê, o ar? Manda a foto com "analisar na legenda, ou marca uma foto e escreve "analisar 😂',
+            'Cadê a foto, gênio? "analisar vai na legenda da foto ou marcando uma 🤣',
             'Analisar o vazio? Manda a foto junto, campeão 💀',
-            'Você esqueceu o principal: a foto. @analisar na legenda dela 😅',
-            'Kkkkk minha bola de cristal quebrou. Manda a foto com @analisar',
-            'Sem foto, sem análise. Simples assim 😌 @analisar na legenda',
+            'Você esqueceu o principal: a foto. "analisar na legenda dela 😅',
+            'Kkkkk minha bola de cristal quebrou. Manda a foto com "analisar',
+            'Sem foto, sem análise. Simples assim 😌 "analisar na legenda',
             'Analisar seus pensamentos? Não consigo ainda. Manda a foto 😂',
             'O comando tá certo, faltou a foto. Tenta de novo, vai 🤣',
             'Kkkkk mandou o prefixo e esqueceu a foto. Clássico 💀',
-            'Foto invisível não vale. Manda uma de verdade com @analisar 😅',
+            'Foto invisível não vale. Manda uma de verdade com "analisar 😅',
             'Eu analiso foto, não imaginação. Cadê a foto? 😂',
-            'Quase lá: agora manda a foto junto com o @analisar 🤣',
-            'Sem foto eu só analiso sua falta de atenção 💀 @analisar na legenda',
+            'Quase lá: agora manda a foto junto com o "analisar 🤣',
+            'Sem foto eu só analiso sua falta de atenção 💀 "analisar na legenda',
             'Kkkkk de novo sem foto? Manda a foto, pelo amor 😂',
-            'A análise tá pronta, só falta a foto existir. @analisar na legenda dela 😌'
+            'A análise tá pronta, só falta a foto existir. "analisar na legenda dela 😌'
           ][Math.floor(Math.random() * 15)] }, { quoted: msg });
           continue;
         }
@@ -409,11 +409,11 @@ async function start() {
           continue;
         }
 
-        // Clima: @clima cidade
-        if (text.startsWith('@clima')) {
-          const city = rawTextGlobal.replace(/^@clima\s*/i, '').trim();
+        // Clima: "clima cidade
+        if (text.startsWith('"clima')) {
+          const city = rawTextGlobal.replace(/^"clima\s*/i, '').trim();
           if (!city) {
-            await sock.sendMessage(jid, { text: 'Manda assim: @clima Irati' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: 'Manda assim: "clima Irati' }, { quoted: msg });
             continue;
           }
           try {
@@ -432,7 +432,7 @@ async function start() {
         }
 
         // Funções administrativas: só o dono libera no grupo
-        if (isGroup && (text === '@liberaradmin' || text === '@desativaradmin')) {
+        if (isGroup && (text === '"liberaradmin' || text === '"desativaradmin')) {
           if (!isOwner(msg)) {
             const zoada = escalate(`${jid}:${msg.key.participant}:liberaradmin`, [
               'Kkkkk só o dono do bot libera isso aqui 😂',
@@ -444,13 +444,13 @@ async function start() {
             await sock.sendMessage(jid, { text: zoada }, { quoted: msg });
             continue;
           }
-          settingsOf(jid).adminLiberado = text === '@liberaradmin';
-          await sock.sendMessage(jid, { text: text === '@liberaradmin'
-            ? '✅ Funções administrativas liberadas neste grupo: @todos, @abrir, @fechar, @antilink on/off'
+          settingsOf(jid).adminLiberado = text === '"liberaradmin';
+          await sock.sendMessage(jid, { text: text === '"liberaradmin'
+            ? '✅ Funções administrativas liberadas neste grupo: "todos, "abrir, "fechar, "antilink on/off'
             : '🚫 Funções administrativas desativadas neste grupo.' }, { quoted: msg });
           continue;
         }
-        if (isGroup && ['@todos', '@abrir', '@fechar'].includes(text) || isGroup && text.startsWith('@antilink')) {
+        if (isGroup && ['"todos', '"abrir', '"fechar'].includes(text) || isGroup && text.startsWith('"antilink')) {
           if (!settingsOf(jid).adminLiberado) {
             await sock.sendMessage(jid, { text: 'Função administrativa não liberada neste grupo. Só o dono do bot libera.' }, { quoted: msg });
             continue;
@@ -462,19 +462,19 @@ async function start() {
             await sock.sendMessage(jid, { text: 'Kkkkk só admin usa isso 😂' }, { quoted: msg });
             continue;
           }
-          if (text === '@todos') {
+          if (text === '"todos') {
             const members = meta.participants.map((p) => p.id);
             await sock.sendMessage(jid, {
               text: '📢 Atenção todo mundo! ' + members.map((m) => '@' + m.split('@')[0]).join(' '),
               mentions: members,
             });
-          } else if (text === '@fechar') {
+          } else if (text === '"fechar') {
             await sock.groupSettingUpdate(jid, 'announcement');
             await sock.sendMessage(jid, { text: '🔒 Grupo fechado, só admin fala.' });
-          } else if (text === '@abrir') {
+          } else if (text === '"abrir') {
             await sock.groupSettingUpdate(jid, 'not_announcement');
             await sock.sendMessage(jid, { text: '🔓 Grupo aberto, todo mundo pode falar.' });
-          } else if (text.startsWith('@antilink')) {
+          } else if (text.startsWith('"antilink')) {
             settingsOf(jid).antilink = text.includes('on');
             await sock.sendMessage(jid, { text: settingsOf(jid).antilink ? '🛡️ Anti-link ligado.' : '🛡️ Anti-link desligado.' });
           }
@@ -492,9 +492,9 @@ async function start() {
           }
         }
 
-        if (text === '@perfil') {
+        if (text === '"perfil') {
           if (!isGroup) {
-            await sock.sendMessage(jid, { text: 'Perfil é por grupo, manda @perfil num grupo.' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: 'Perfil é por grupo, manda "perfil num grupo.' }, { quoted: msg });
             continue;
           }
           const userJid = msg.key.participant;
@@ -529,11 +529,11 @@ async function start() {
 
 
 
-        // @enquete pergunta | opção1 | opção2 ... votação por reação
-        if (text.startsWith('@enquete')) {
-          const partes = rawTextGlobal.replace(/^@enquete\s*/i, '').split('|').map((p) => p.trim()).filter(Boolean);
+        // "enquete pergunta | opção1 | opção2 ... votação por reação
+        if (text.startsWith('"enquete')) {
+          const partes = rawTextGlobal.replace(/^"enquete\s*/i, '').split('|').map((p) => p.trim()).filter(Boolean);
           if (partes.length < 3) {
-            await sock.sendMessage(jid, { text: 'Kkkkk enquete sem opção não rola. Manda assim: @enquete Qual o melhor? | Pizza | Hambúrguer | Sushi 😂' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: 'Kkkkk enquete sem opção não rola. Manda assim: "enquete Qual o melhor? | Pizza | Hambúrguer | Sushi 😂' }, { quoted: msg });
             continue;
           }
           const [pergunta, ...opcoesBrutas] = partes;
@@ -561,8 +561,8 @@ async function start() {
           continue;
         }
 
-        // @frase: frase forte, única, sem padrão e sem emoji
-        if (text === '@frase') {
+        // "frase: frase forte, única, sem padrão e sem emoji
+        if (text === '"frase') {
           const estilos = [
             'curta e cortante, uma linha só',
             'metáfora com natureza, mar, fogo ou pedra',
@@ -583,13 +583,13 @@ async function start() {
           continue;
         }
 
-        // @traduzir texto ou marcando mensagem
-        if (text.startsWith('@traduzir')) {
+        // "traduzir texto ou marcando mensagem
+        if (text.startsWith('"traduzir')) {
           const citado = m.extendedTextMessage?.contextInfo?.quotedMessage;
           const textoCitado = citado?.conversation || citado?.extendedTextMessage?.text || '';
-          const alvo = rawTextGlobal.replace(/^@traduzir\s*/i, '').trim() || textoCitado;
+          const alvo = rawTextGlobal.replace(/^"traduzir\s*/i, '').trim() || textoCitado;
           if (!alvo) {
-            await sock.sendMessage(jid, { text: 'Kkkkk traduzir o quê? Escreve @traduzir + texto, ou marca uma mensagem 😂' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: 'Kkkkk traduzir o quê? Escreve "traduzir + texto, ou marca uma mensagem 😂' }, { quoted: msg });
             continue;
           }
           const resposta = await askAI(`Traduza o texto a seguir. Se estiver em português, traduza pra inglês. Se estiver em outro idioma, traduza pra português brasileiro. Responda SOMENTE a tradução, sem explicação: "${alvo}"`, jid + ':traducao').catch(() => null);
@@ -597,18 +597,18 @@ async function start() {
           continue;
         }
 
-        // @verdade: verdade ou desafio sorteado pela IA
-        if (text === '@verdade' || text === '@desafio') {
-          const tipo = text === '@verdade' ? 'uma pergunta de VERDADE' : 'um DESAFIO';
-          const resposta = await askAI(`Crie ${tipo} pra brincadeira de verdade ou desafio num grupo de WhatsApp de jovens brasileiros. Engraçado, um pouco constrangedor, sem passar do limite. Responda só a pergunta@desafio, uma frase. Número pra variar: ${Math.random()}`, jid + ':verdade').catch(() => null);
+        // "verdade: verdade ou desafio sorteado pela IA
+        if (text === '"verdade' || text === '"desafio') {
+          const tipo = text === '"verdade' ? 'uma pergunta de VERDADE' : 'um DESAFIO';
+          const resposta = await askAI(`Crie ${tipo} pra brincadeira de verdade ou desafio num grupo de WhatsApp de jovens brasileiros. Engraçado, um pouco constrangedor, sem passar do limite. Responda só a pergunta"desafio, uma frase. Número pra variar: ${Math.random()}`, jid + ':verdade').catch(() => null);
           await sock.sendMessage(jid, { text: resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
-            ? `${text === '@verdade' ? '🤐 *VERDADE*' : '🔥 *DESAFIO*'}\n\n${resposta}`
+            ? `${text === '"verdade' ? '🤐 *VERDADE*' : '🔥 *DESAFIO*'}\n\n${resposta}`
             : 'Minha criatividade travou. Tenta de novo 😂' }, { quoted: msg });
           continue;
         }
 
-        // @podio: top 5 de XP do grupo em imagem
-        if (text === '@podio' || text === '@pódio') {
+        // "podio: top 5 de XP do grupo em imagem
+        if (text === '"podio' || text === '"pódio') {
           if (!isGroup || !xpCol) {
             await sock.sendMessage(jid, { text: 'Pódio é por grupo 😂' }, { quoted: msg });
             continue;
@@ -624,14 +624,14 @@ async function start() {
           continue;
         }
 
-        // @ship @pessoa @pessoa: compatibilidade do casal
-        if (text.startsWith('@ship')) {
+        // "ship @pessoa @pessoa: compatibilidade do casal
+        if (text.startsWith('"ship')) {
           const ctx = m.extendedTextMessage?.contextInfo;
           const marcados = ctx?.mentionedJid || [];
           if (marcados.length < 2) {
             await sock.sendMessage(jid, { text: [
-              'Kkkkk ship de quem com quem? Marca duas pessoas: @ship @pessoa @pessoa 😂',
-              'Faltou gente nesse casal. @ship @pessoa @pessoa 🤣',
+              'Kkkkk ship de quem com quem? Marca duas pessoas: "ship @pessoa @pessoa 😂',
+              'Faltou gente nesse casal. "ship @pessoa @pessoa 🤣',
               'Ship solo não existe, campeão. Marca duas pessoas 💀',
             ][Math.floor(Math.random() * 3)] }, { quoted: msg });
             continue;
@@ -664,37 +664,37 @@ async function start() {
         if (await handleQuiz(sock, msg, jid, rawTextGlobal, xpCol, msg.key.participant).catch(() => false)) continue;
         if (await handleJogo(sock, jid, msg, text, rawTextGlobal, isGroup, xpCol).catch(() => false)) continue;
 
-        if (text === '@ajuda' || text === '@menu' || text === '@menu') {
+        if (text === '"ajuda' || text === '"menu' || text === '"menu') {
           await sock.sendMessage(jid, { text:
             '☣️ *DN BOT — DN Castro Lab* ☣️\n\n' +
             '🎨 *FIGURINHAS*\n' +
-            '🎧 *@faudio* + vídeo ou link\nFigurinha com áudio de até 20 segundos\n' +
-            '🖼️ *@f* + imagem, vídeo ou link\nFigurinha normal\n\n' +
+            '🎧 *"faudio* + vídeo ou link\nFigurinha com áudio de até 20 segundos\n' +
+            '🖼️ *"f* + imagem, vídeo ou link\nFigurinha normal\n\n' +
             '👥 *GRUPO*\n' +
-            '👤 *@perfil*\nSeu banner com nível, patente e XP\n' +
-            '🏆 *@rank*\nTop 10 que mais mandam mensagem\n' +
-            '🎁 *@sorteio*\nSorteia uma pessoa do grupo\n\n' +
+            '👤 *"perfil*\nSeu banner com nível, patente e XP\n' +
+            '🏆 *"rank*\nTop 10 que mais mandam mensagem\n' +
+            '🎁 *"sorteio*\nSorteia uma pessoa do grupo\n\n' +
             '🛡️ *ADMINISTRAÇÃO* _(só com liberação do dono)_\n' +
-            '📢 *@todos* marca todo mundo\n' +
-            '🔒 *@fechar* · 🔓 *@abrir*\n' +
-            '🛡️ *@antilink on/off*\n\n' +
+            '📢 *"todos* marca todo mundo\n' +
+            '🔒 *"fechar* · 🔓 *"abrir*\n' +
+            '🛡️ *"antilink on/off*\n\n' +
             '🎮 *JOGO*\n' +
-            '🛒 *@loja* · 🎯 *@missoes*\n' +
-            '⚔️ *@duelo @pessoa valor* · 🦹 *@roubar @pessoa*\n' +
-            '💍 *@casar @pessoa* · 💔 *@divorciar*\n\n' +
+            '🛒 *"loja* · 🎯 *"missoes*\n' +
+            '⚔️ *"duelo @pessoa valor* · 🦹 *"roubar @pessoa*\n' +
+            '💍 *"casar @pessoa* · 💔 *"divorciar*\n\n' +
             '🎲 *DIVERSÃO*\n' +
-            '🎲 *@dado* · 🪙 *@moeda* · 🎡 *@roleta*\n\n' +
+            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta*\n\n' +
             '🌤️ *UTILIDADE*\n' +
-            '🌤️ *@clima cidade*\n' +
-            '🧐 *@analisar* + foto\nA IA analisa e é sincera\n' +
+            '🌤️ *"clima cidade*\n' +
+            '🧐 *"analisar* + foto\nA IA analisa e é sincera\n' +
             '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
         }
 
-        if (text === '@rank') {
+        if (text === '"rank') {
           if (!isGroup) {
-            await sock.sendMessage(jid, { text: 'O @rank só funciona em grupos.' });
+            await sock.sendMessage(jid, { text: 'O "rank só funciona em grupos.' });
             continue;
           }
           const top = await topRank(jid);
@@ -713,7 +713,7 @@ async function start() {
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
         // Interação autônoma em grupo, com chance pequena pra não encher o saco
-        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('@')) {
+        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('"')) {
           const greet = rawTextGlobal.toLowerCase().match(/\b(bom dia|boa tarde|boa noite|oi|olá|ola|eai|e aí)\b/);
           const lastGreet = greetCooldown.get(jid) || 0;
           if (greet && Date.now() - lastGreet > 10 * 60 * 1000 && Math.random() < 0.25) {
@@ -752,7 +752,7 @@ async function start() {
           && botNums.includes(ctxInfo.participant.split(':')[0].split('@')[0]);
         const rawText = (m.conversation || m.extendedTextMessage?.text || '').trim();
         console.log('msg', { isGroup, mentioned, repliedToBot, botNums, mentionedJid: ctxInfo?.mentionedJid, participant: ctxInfo?.participant, text: rawText.slice(0, 40) });
-        if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('@') && !rawText.startsWith('@')) {
+        if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('"') && !rawText.startsWith('"')) {
           let question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
           const quotedBotText = ctxInfo?.quotedMessage?.conversation || ctxInfo?.quotedMessage?.extendedTextMessage?.text;
           if (quotedBotText) question = `(mensagem marcada: "${quotedBotText}") ${question}`;
@@ -766,23 +766,23 @@ async function start() {
           continue;
         }
 
-        if (text === '@dado') {
+        if (text === '"dado') {
           const n = 1 + Math.floor(Math.random() * 6);
           await sock.sendMessage(jid, { text: `🎲 Caiu *${n}*!` });
           continue;
         }
-        if (text === '@moeda') {
+        if (text === '"moeda') {
           await sock.sendMessage(jid, { text: `🪙 Deu *${Math.random() < 0.5 ? 'cara' : 'coroa'}*!` });
           continue;
         }
-        if (text === '@roleta') {
+        if (text === '"roleta') {
           const premios = ['💀 Morreu! A bala era de verdade.', '😅 Sobreviveu... dessa vez.', '🍀 Sorte grande! Ganhou o respeito do grupo.', '💸 Perdeu tudo no cassino imaginário.', '👑 Virou rei/rainha do grupo por 1 dia.', '🤡 Pagou mico, todo mundo viu.'];
           await sock.sendMessage(jid, { text: '🎡 ' + premios[Math.floor(Math.random() * premios.length)] });
           continue;
         }
-        if (text === '@sorteio') {
+        if (text === '"sorteio') {
           if (!isGroup) {
-            await sock.sendMessage(jid, { text: 'O @sorteio só funciona em grupos.' });
+            await sock.sendMessage(jid, { text: 'O "sorteio só funciona em grupos.' });
             continue;
           }
           const meta = await sock.groupMetadata(jid);
@@ -795,8 +795,8 @@ async function start() {
           continue;
         }
 
-        // @faudio + link (TikTok etc.): baixa o vídeo sem marca d'água e faz a figurinha
-        const linkMatch = rawText.match(/^@faudio\s+(https?:\/\/\S+)/i);
+        // "faudio + link (TikTok etc.): baixa o vídeo sem marca d'água e faz a figurinha
+        const linkMatch = rawText.match(/^"faudio\s+(https?:\/\/\S+)/i);
         if (linkMatch) {
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
           enqueueSticker(sock, jid, msg, async () => {
@@ -825,8 +825,8 @@ async function start() {
           continue;
         }
 
-        // @f + link de vídeo ou foto: figurinha normal sem áudio
-        const fLink = rawText.match(/^@f\s+(https?:\/\/\S+)/i);
+        // "f + link de vídeo ou foto: figurinha normal sem áudio
+        const fLink = rawText.match(/^"f\s+(https?:\/\/\S+)/i);
         if (fLink) {
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
           enqueueSticker(sock, jid, msg, async () => {
@@ -842,7 +842,7 @@ async function start() {
                 await execFileP('yt-dlp', ['-f', 'mp4/best', '--no-playlist', '--max-filesize', '50M', '-o', input, url], { timeout: 120000 });
               }
             } catch (e) {
-              console.error('@f link:', e.message);
+              console.error('"f link:', e.message);
               await sock.sendMessage(jid, { text: 'Não consegui baixar desse link. Manda a foto ou vídeo direto que eu faço.' }, { quoted: msg });
               return;
             }
@@ -855,22 +855,22 @@ async function start() {
         }
 
         // Comando errado ou incompleto: corrige rindo da pessoa
-        if (text.startsWith('@faudio') && !linkMatch) {
+        if (text.startsWith('"faudio') && !linkMatch) {
           const quotedCheck = quotedMedia(msg);
           if (!quotedCheck?.message?.videoMessage) {
-            await sock.sendMessage(jid, { text: 'Kkkkkk gênio. O @faudio não é pra escrever "+ vídeo", é pra mandar JUNTO do vídeo, na legenda dele. Ou marca um vídeo já enviado e escreve @faudio, ou manda @faudio + link do TikTok. Tenta de novo, vai 😂' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: 'Kkkkkk gênio. O "faudio não é pra escrever "+ vídeo", é pra mandar JUNTO do vídeo, na legenda dele. Ou marca um vídeo já enviado e escreve "faudio, ou manda "faudio + link do TikTok. Tenta de novo, vai 😂' }, { quoted: msg });
             continue;
           }
         }
-        if (text === '@f' && !quotedMedia(msg)) {
-          await sock.sendMessage(jid, { text: 'Kkkkk mandou @f pro nada. Manda a imagem ou vídeo com @f na legenda, ou marca a mídia e escreve @f 😂' }, { quoted: msg });
+        if (text === '"f' && !quotedMedia(msg)) {
+          await sock.sendMessage(jid, { text: 'Kkkkk mandou "f pro nada. Manda a imagem ou vídeo com "f na legenda, ou marca a mídia e escreve "f 😂' }, { quoted: msg });
           continue;
         }
-        if (text.startsWith('@') && !['@menu', '@rank', '@dado', '@moeda', '@roleta', '@sorteio', '@perfil', '@todos', '@abrir', '@fechar', '@liberaradmin', '@desativaradmin', '@loja', '@missoes', '@pegar', '@aceitar', '@recusar', '@divorciar'].includes(text)
-            && !['@clima', '@antilink', '@comprar', '@duelo', '@casar', '@roubar', '@analisar'].some((c) => text.startsWith(c))
-            && !text.startsWith('@faudio') && text !== '@f') {
+        if (text.startsWith('"') && !['"menu', '"rank', '"dado', '"moeda', '"roleta', '"sorteio', '"perfil', '"todos', '"abrir', '"fechar', '"liberaradmin', '"desativaradmin', '"loja', '"missoes', '"pegar', '"aceitar', '"recusar', '"divorciar'].includes(text)
+            && !['"clima', '"antilink', '"comprar', '"duelo', '"casar', '"roubar', '"analisar'].some((c) => text.startsWith(c))
+            && !text.startsWith('"faudio') && text !== '"f') {
           // Erro de digitação? Acha o comando parecido e zoa
-          const conhecidos = ['@menu', '@rank', '@dado', '@moeda', '@roleta', '@sorteio', '@perfil', '@todos', '@abrir', '@fechar', '@loja', '@missoes', '@duelo', '@casar', '@roubar', '@clima', '@analisar', '@faudio', '@comprar', '@pegar', '@aceitar', '@recusar', '@divorciar', '@antilink'];
+          const conhecidos = ['"menu', '"rank', '"dado', '"moeda', '"roleta', '"sorteio', '"perfil', '"todos', '"abrir', '"fechar', '"loja', '"missoes', '"duelo', '"casar', '"roubar', '"clima', '"analisar', '"faudio', '"comprar', '"pegar', '"aceitar', '"recusar', '"divorciar', '"antilink'];
           const digitado = text.split(' ')[0];
           const distancia = (a, b) => {
             const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -915,21 +915,21 @@ async function start() {
                 `Isso aí merece um prêmio de digitação criativa. É *${parecido[0]}* 🏆`,
               ][Math.floor(Math.random() * 30)]
             : [
-                `Kkkkk "${rawText}" não existe, inventou comando agora? Manda @menu 😂`,
-                `"${rawText}"? Isso aí nem no meu dicionário tem. @menu, vai 🤣`,
-                `Inventou comando novo e não me avisou? Manda @menu 💀`,
-                `Esse aí eu não conheço não. @menu pra ver os de verdade 😅`,
-                `"${rawText}" kkkkk tá sonhando acordado? @menu`,
-                `Comando secreto? Não tem. @menu, campeão 😂`,
-                `Isso é comando ou código de GTA? @menu 🤣`,
-                `Nem eu, que sou o bot, conheço "${rawText}". @menu`,
-                `Kkkkk criativo, mas não existe. @menu 💀`,
-                `"${rawText}"... vou anotar pra nunca criar. @menu 😅`,
-                `Você tá em outro bot? Aqui é @menu`,
-                `Esse comando mora só na sua cabeça. @menu 😂`,
-                `Aham, "${rawText}", confia. @menu pra realidade 🤣`,
-                `Não. Simplesmente não. @menu`,
-                `Kkkkkk o que foi isso? @menu, pelo amor 💀`,
+                `Kkkkk "${rawText}" não existe, inventou comando agora? Manda "menu 😂`,
+                `"${rawText}"? Isso aí nem no meu dicionário tem. "menu, vai 🤣`,
+                `Inventou comando novo e não me avisou? Manda "menu 💀`,
+                `Esse aí eu não conheço não. "menu pra ver os de verdade 😅`,
+                `"${rawText}" kkkkk tá sonhando acordado? "menu`,
+                `Comando secreto? Não tem. "menu, campeão 😂`,
+                `Isso é comando ou código de GTA? "menu 🤣`,
+                `Nem eu, que sou o bot, conheço "${rawText}". "menu`,
+                `Kkkkk criativo, mas não existe. "menu 💀`,
+                `"${rawText}"... vou anotar pra nunca criar. "menu 😅`,
+                `Você tá em outro bot? Aqui é "menu`,
+                `Esse comando mora só na sua cabeça. "menu 😂`,
+                `Aham, "${rawText}", confia. "menu pra realidade 🤣`,
+                `Não. Simplesmente não. "menu`,
+                `Kkkkkk o que foi isso? "menu, pelo amor 💀`,
               ][Math.floor(Math.random() * 15)];
           await sock.sendMessage(jid, { text: zoada }, { quoted: msg });
           continue;
