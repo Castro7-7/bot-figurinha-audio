@@ -283,7 +283,6 @@ async function start() {
           for (const d of antigos) (porGrupo[d.groupJid] = porGrupo[d.groupJid] || []).push(d);
           const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
           for (const [grupo, docs] of Object.entries(porGrupo)) {
-          for (const [grupo, docs] of Object.entries(porGrupo)) {
             const top3 = docs.sort((a, b) => b.xpMes - a.xpMes).slice(0, 3);
             const campeao = top3[0];
             const mesNome = meses[parseInt(campeao.mesRef.slice(5, 7), 10) - 1];
@@ -302,7 +301,6 @@ async function start() {
               caption: `🏆 *FIM DA TEMPORADA DE ${mesNome.toUpperCase()}*\n\n@${campeao.userJid.split('@')[0]} é o *👑 Rei de ${mesNome}*, com ${campeao.xpMes} XP no mês! Nova temporada começou 🔥`,
               mentions: [campeao.userJid],
             }).catch(() => {});
-          }
           }
           await xpCol.updateMany({ mesRef: { $ne: mesAgora } }, { $set: { xpMes: 0, mesRef: mesAgora } }).catch(() => {});
         }
