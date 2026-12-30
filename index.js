@@ -12,6 +12,7 @@ import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
+import { handleQuiz } from './quiz.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -469,6 +470,7 @@ async function start() {
           continue;
         }
 
+        if (await handleQuiz(sock, msg, jid, rawTextGlobal, xpCol, userJid).catch(() => false)) continue;
         if (await handleJogo(sock, jid, msg, text, rawTextGlobal, isGroup, xpCol).catch(() => false)) continue;
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
