@@ -95,6 +95,29 @@ function enqueueSticker(sock, jid, msg, job) {
   return stickerQueue;
 }
 
+// IA olha a figurinha e escolhe a reação
+async function reactToSticker(imagePath, senderName) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const img = await fs.readFile(imagePath);
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [
+          { text: `Quem mandou essa figurinha no WhatsApp foi ${senderName}. Olhe a imagem e responda SÓ com um JSON: {"emoji":"um emoji que combina com a figurinha, tipo 😂 pra engraçada, 🤢 pra nojenta, ❤️ pra fofa, 😮 pra chocante","texto":"comentário curto e humano de até 5 palavras, ou vazio se não precisar"}. Com menina seja mais de boa, com homem mais zoando. Sem explicação fora do JSON.` },
+          { inlineData: { mimeType: 'image/png', data: img.toString('base64') } },
+        ] }],
+      }),
+    },
+  );
+  const data = await res.json();
+  const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  try { return JSON.parse(txt.replace(/```json|```/g, '').trim()); } catch { return null; }
+}
+
 let pairingRequested = false;
 let countsCol = null;
 if (process.env.MONGODB_URI) {
@@ -186,6 +209,25 @@ async function start() {
         if (isGroup) {
           const sender = msg.key.participant || jid;
           countMessage(jid, sender, msg.pushName).catch(() => {});
+        }
+
+        // Figurinha recebida (normal ou com áudio): IA olha e reage
+        const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
+        if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
+          console.log('figurinha recebida', Object.keys(m));
+          try {
+            const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
+            const webp = await saveMedia(dlMsg, sock, 'webp');
+            const png = webp.replace(/\.webp$/, '.png');
+            await execFileP('ffmpeg', ['-y', '-i', webp, '-frames:v', '1', png]);
+            const r = await reactToSticker(png, msg.pushName || 'alguém');
+            if (r?.emoji) {
+              await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
+              if (r.texto) await sock.sendMessage(jid, { text: r.texto }, { quoted: msg });
+            }
+            await fs.rm(webp, { force: true }); await fs.rm(png, { force: true });
+          } catch (e) { console.error('reação figurinha:', e.message); }
+          continue;
         }
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
