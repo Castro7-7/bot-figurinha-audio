@@ -127,3 +127,34 @@ export async function bannerPerfil({ nome, xp, level, posicao, mensagens, streak
 </svg>`;
   return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
 }
+
+export async function podioXp(top) {
+  const medalhas = ['#ffc93c', '#cfd8dc', '#ff9e57', '#b45cff', '#38b6ff'];
+  let linhas = '';
+  top.forEach((d, i) => {
+    const y = 180 + i * 140;
+    const level = nivelDe(d.xp || 0);
+    const pat = patenteDe(level);
+    const nome = String(d.name || 'Sem nome').replace(/[<>&"]/g, '').slice(0, 22);
+    linhas += `
+    <rect x="50" y="${y}" width="900" height="118" rx="24" fill="#ffffff" opacity="0.13"/>
+    <rect x="50" y="${y}" width="900" height="118" rx="24" fill="none" stroke="${medalhas[i]}" stroke-width="3"/>
+    <circle cx="118" cy="${y + 59}" r="40" fill="${medalhas[i]}" filter="url(#glow)"/>
+    <text x="118" y="${y + 74}" font-size="44" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${i + 1}</text>
+    <text x="190" y="${y + 54}" font-size="38" font-family="sans-serif" font-weight="bold" fill="#ffffff">${nome}</text>
+    <text x="190" y="${y + 94}" font-size="27" font-family="sans-serif" fill="${pat.cor}">${pat.nome} · Nível ${level}</text>
+    <text x="920" y="${y + 72}" font-size="40" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="end">${d.xp || 0} XP</text>`;
+  });
+  const svg = `<svg width="1000" height="960" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1030"/><stop offset="1" stop-color="#0a0616"/></linearGradient>
+  <radialGradient id="halo" cx="0.5" cy="0.06" r="0.5"><stop offset="0" stop-color="#ffc93c" stop-opacity="0.3"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient>
+  <pattern id="tex" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="26" stroke="#ffffff" stroke-width="1" opacity="0.05"/></pattern>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <rect width="1000" height="960" fill="url(#bg)"/><rect width="1000" height="960" fill="url(#tex)"/><rect width="1000" height="960" fill="url(#halo)"/>
+  <rect x="30" y="30" width="940" height="900" rx="28" fill="none" stroke="#ffc93c" stroke-width="4"/>
+  <text x="500" y="105" font-size="60" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">PÓDIO DE XP</text>
+  ${linhas}
+  <text x="500" y="925" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
+  </svg>`;
+  return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
+}

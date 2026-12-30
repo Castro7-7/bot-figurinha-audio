@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
-import { bannerPerfil, nivelDe, patenteDe } from './xp.js';
+import { bannerPerfil, nivelDe, patenteDe, podioXp } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import { handleQuiz } from './quiz.js';
 import http from 'node:http';
@@ -492,6 +492,48 @@ async function start() {
           continue;
         }
 
+
+
+        // #traduzir texto ou marcando mensagem
+        if (text.startsWith('#traduzir')) {
+          const citado = m.extendedTextMessage?.contextInfo?.quotedMessage;
+          const textoCitado = citado?.conversation || citado?.extendedTextMessage?.text || '';
+          const alvo = rawTextGlobal.replace(/^#traduzir\s*/i, '').trim() || textoCitado;
+          if (!alvo) {
+            await sock.sendMessage(jid, { text: 'Kkkkk traduzir o quê? Escreve #traduzir + texto, ou marca uma mensagem 😂' }, { quoted: msg });
+            continue;
+          }
+          const resposta = await askAI(`Traduza o texto a seguir. Se estiver em português, traduza pra inglês. Se estiver em outro idioma, traduza pra português brasileiro. Responda SOMENTE a tradução, sem explicação: "${alvo}"`, jid + ':traducao').catch(() => null);
+          await sock.sendMessage(jid, { text: resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE' ? `🌐 ${resposta}` : 'Deu erro traduzindo. Tenta de novo.' }, { quoted: msg });
+          continue;
+        }
+
+        // #verdade: verdade ou desafio sorteado pela IA
+        if (text === '#verdade' || text === '#desafio') {
+          const tipo = text === '#verdade' ? 'uma pergunta de VERDADE' : 'um DESAFIO';
+          const resposta = await askAI(`Crie ${tipo} pra brincadeira de verdade ou desafio num grupo de WhatsApp de jovens brasileiros. Engraçado, um pouco constrangedor, sem passar do limite. Responda só a pergunta/desafio, uma frase. Número pra variar: ${Math.random()}`, jid + ':verdade').catch(() => null);
+          await sock.sendMessage(jid, { text: resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
+            ? `${text === '#verdade' ? '🤐 *VERDADE*' : '🔥 *DESAFIO*'}\n\n${resposta}`
+            : 'Minha criatividade travou. Tenta de novo 😂' }, { quoted: msg });
+          continue;
+        }
+
+        // #podio: top 5 de XP do grupo em imagem
+        if (text === '#podio' || text === '#pódio') {
+          if (!isGroup || !xpCol) {
+            await sock.sendMessage(jid, { text: 'Pódio é por grupo 😂' }, { quoted: msg });
+            continue;
+          }
+          const top = await xpCol.find({ groupJid: jid }).sort({ xp: -1 }).limit(5).toArray();
+          if (!top.length) {
+            await sock.sendMessage(jid, { text: 'Ninguém tem XP ainda nesse grupo. Conversem mais 😂' }, { quoted: msg });
+            continue;
+          }
+          const img = await podioXp(top);
+          const enviada = await sock.sendMessage(jid, { image: img, caption: '🏆 Pódio de XP do grupo' }, { quoted: msg });
+          setTimeout(() => sock.sendMessage(jid, { delete: enviada.key }).catch(() => {}), 24 * 3600000);
+          continue;
+        }
 
         // #ship @pessoa @pessoa: compatibilidade do casal
         if (text.startsWith('#ship')) {
