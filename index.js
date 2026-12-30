@@ -47,6 +47,26 @@ function quotedMedia(msg) {
   };
 }
 
+// IA que responde perguntas (Gemini, plano gratuito). Precisa da variável
+// GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
+async function askAI(question) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: 'Você é o assistente do DN Castro Lab ☣️ num bot de WhatsApp. Responda em português do Brasil, direto e curto, no máximo 3 frases, com humor leve. Se não souber, admita.' }] },
+        contents: [{ parts: [{ text: question }] }],
+      }),
+    },
+  );
+  const data = await res.json();
+  return data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null;
+}
+
 let pairingRequested = false;
 let countsCol = null;
 if (process.env.MONGODB_URI) {
@@ -170,6 +190,22 @@ async function start() {
         }
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
+        // Pergunta pra IA: marcar o bot ou responder uma mensagem dele
+        const botId = (sock.user?.id || '').split(':')[0] + '@s.whatsapp.net';
+        const ctxInfo = m.extendedTextMessage?.contextInfo;
+        const mentioned = ctxInfo?.mentionedJid?.includes(botId);
+        const repliedToBot = ctxInfo?.participant === botId;
+        const rawText = (m.conversation || m.extendedTextMessage?.text || '').trim();
+        if ((mentioned || repliedToBot) && rawText && !rawText.startsWith('#')) {
+          const question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
+          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
+          const answer = await askAI(question).catch(() => null);
+          await sock.sendMessage(jid, {
+            text: answer || 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️',
+          }, { quoted: msg });
+          continue;
+        }
+
         if (text === '#dado') {
           const n = 1 + Math.floor(Math.random() * 6);
           await sock.sendMessage(jid, { text: `🎲 Caiu *${n}*!` });
