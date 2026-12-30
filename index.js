@@ -688,18 +688,53 @@ async function start() {
           const zoada = parecido && parecido[1] <= 2
             ? [
                 `Kkkkk "${digitado}"? Aprende a digitar, campeão. Você quis dizer *${parecido[0]}* 😂`,
-                `${digitado}?? Teu teclado tá de sacanagem contigo. É *${parecido[0]}* 🤣`,
+                `"${digitado}"?? Teu teclado tá de sacanagem contigo. É *${parecido[0]}* 🤣`,
                 `Errou feio, errou rude. O comando é *${parecido[0]}*, não "${digitado}" 💀`,
                 `Quase. Só faltou acertar as letras. Tenta *${parecido[0]}* 😅`,
                 `"${digitado}" kkkkk o corretor desistiu de você. É *${parecido[0]}*`,
                 `Digitou com o cotovelo? É *${parecido[0]}*, gênio 😂`,
-              ][Math.floor(Math.random() * 6)]
+                `Meu Deus, "${digitado}". Nem eu com IA entendi de primeira. É *${parecido[0]}* 🤣`,
+                `Isso aí foi o dedo escorregando ou é analfabetismo mesmo? *${parecido[0]}* 💀`,
+                `"${digitado}" não existe, mas *${parecido[0]}* existe. De nada 😌`,
+                `Você tentou, eu respeito. Mas é *${parecido[0]}* 😂`,
+                `Kkkkkk a letra fugiu de você? É *${parecido[0]}*`,
+                `Nem o Google entenderia "${digitado}". Quis dizer *${parecido[0]}*? 🤣`,
+                `Erro de digitação nível hard. O certo é *${parecido[0]}*`,
+                `Calma, respira, digita de novo: *${parecido[0]}* 😅`,
+                `"${digitado}"... tá testando minha paciência? É *${parecido[0]}*`,
+                `Seu teclado pediu demissão depois dessa. *${parecido[0]}* 💀`,
+                `A intenção foi boa, a execução nem tanto. *${parecido[0]}* 😂`,
+                `Kkkkk parece senha de Wi-Fi. O comando é *${parecido[0]}*`,
+                `Você e a ortografia não se dão bem né? *${parecido[0]}* 🤣`,
+                `Isso aí é comando ou xingamento em outra língua? É *${parecido[0]}*`,
+                `Errou por pouco, campeão do quase. *${parecido[0]}* 😅`,
+                `"${digitado}" kkkkk vou fingir que não vi. É *${parecido[0]}*`,
+                `Digita devagar que sai: *${parecido[0]}* 🐢`,
+                `Teu dedo tem vida própria? É *${parecido[0]}* 😂`,
+                `Nem tentando eu erro assim. *${parecido[0]}* 💀`,
+                `O comando *${parecido[0]}* olhando você digitar "${digitado}": 🤡`,
+                `Foi o autocorretor, né? Sei. É *${parecido[0]}* 🤣`,
+                `Kkkkkk clássico. É *${parecido[0]}*, tenta de novo`,
+                `Você chegou perto o suficiente pra eu entender. *${parecido[0]}* 😌`,
+                `Isso aí merece um prêmio de digitação criativa. É *${parecido[0]}* 🏆`,
+              ][Math.floor(Math.random() * 30)]
             : [
-                `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂`,
+                `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu 😂`,
                 `"${rawText}"? Isso aí nem no meu dicionário tem. #menu, vai 🤣`,
                 `Inventou comando novo e não me avisou? Manda #menu 💀`,
                 `Esse aí eu não conheço não. #menu pra ver os de verdade 😅`,
-              ][Math.floor(Math.random() * 4)];
+                `"${rawText}" kkkkk tá sonhando acordado? #menu`,
+                `Comando secreto? Não tem. #menu, campeão 😂`,
+                `Isso é comando ou código de GTA? #menu 🤣`,
+                `Nem eu, que sou o bot, conheço "${rawText}". #menu`,
+                `Kkkkk criativo, mas não existe. #menu 💀`,
+                `"${rawText}"... vou anotar pra nunca criar. #menu 😅`,
+                `Você tá em outro bot? Aqui é #menu`,
+                `Esse comando mora só na sua cabeça. #menu 😂`,
+                `Aham, "${rawText}", confia. #menu pra realidade 🤣`,
+                `Não. Simplesmente não. #menu`,
+                `Kkkkkk o que foi isso? #menu, pelo amor 💀`,
+              ][Math.floor(Math.random() * 15)];
           await sock.sendMessage(jid, { text: zoada }, { quoted: msg });
           continue;
         }
