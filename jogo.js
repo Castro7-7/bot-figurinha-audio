@@ -3,6 +3,19 @@ import { nivelDe } from './xp.js';
 import sharp from 'sharp';
 
 const pendentes = new Map(); // grupo:alvo -> { tipo, de, valor, nomeDe }
+
+// Sem resposta em 5 minutos, o convite expira e o bot zoa
+function expiraPendente(sock, jid, alvo, tipo) {
+  setTimeout(async () => {
+    const p = pendentes.get(`${jid}:${alvo}`);
+    if (!p || p.tipo !== tipo) return;
+    pendentes.delete(`${jid}:${alvo}`);
+    const texto = tipo === 'duelo' ? `⏰ @${alvo.split('@')[0]} ignorou o duelo. Medo bateu forte.`
+      : tipo === 'aposta' ? `⏰ @${alvo.split('@')[0]} ignorou a aposta. Fugiu sem nem recusar.`
+      : `⏰ @${alvo.split('@')[0]} ignorou o pedido de casamento. Silêncio também é resposta.`;
+    await sock.sendMessage(jid, { text: texto, mentions: [alvo] }).catch(() => {});
+  }, 5 * 60 * 1000);
+}
 const roubos = new Map(); // grupo:user -> timestamp
 const caixas = new Map(); // grupo -> { premio }
 const vitrines = new Map(); // grupo:user -> chave da foto da loja
@@ -194,6 +207,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     const d = await doc();
     if ((d?.moedas || 0) < valor) { await send(`Você só tem ${d?.moedas || 0} moedas, não cobre a aposta de ${valor} 😂`); return true; }
     pendentes.set(`${jid}:${alvo}`, { tipo: 'duelo', de: userJid, valor, nomeDe: nome });
+    expiraPendente(sock, jid, alvo, 'duelo');
     await sock.sendMessage(jid, {
       text: `⚔️ *${nome}* desafiou @${alvo.split('@')[0]} pra um duelo valendo ${valor} moedas! Manda *#aceitar* pra lutar ou *#recusar* pra correr.`,
       mentions: [alvo],
@@ -209,6 +223,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     const d = await doc();
     if ((d?.moedas || 0) < valor) { await send(`Você só tem ${d?.moedas || 0} moedas, não cobre a aposta de ${valor} 😂`); return true; }
     pendentes.set(`${jid}:${alvo}`, { tipo: 'aposta', de: userJid, valor, nomeDe: nome });
+    expiraPendente(sock, jid, alvo, 'aposta');
     await sock.sendMessage(jid, {
       text: `🪙 *${nome}* chamou @${alvo.split('@')[0]} pra apostar ${valor} moedas no cara ou coroa! Manda *#aceitar* pra apostar ou *#recusar* pra correr.`,
       mentions: [alvo],
@@ -222,6 +237,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     const d = await doc();
     if (d?.casadoCom) { await send('Kkkkk já é casado, quer trair? #divorciar primeiro 😂'); return true; }
     pendentes.set(`${jid}:${alvo}`, { tipo: 'casamento', de: userJid, nomeDe: nome });
+    expiraPendente(sock, jid, alvo, 'casamento');
     await sock.sendMessage(jid, {
       text: `💍 *${nome}* pediu @${alvo.split('@')[0]} em casamento! Manda *#aceitar* ou *#recusar*.`,
       mentions: [alvo],
