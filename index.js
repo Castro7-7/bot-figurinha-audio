@@ -57,8 +57,10 @@ async function askAI(question, jid) {
   const history = chatHistory.get(jid) || [];
   const key = process.env.GEMINI_API_KEY;
   if (!key) return 'SEM_CHAVE';
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
+  let res;
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
+  res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -68,6 +70,9 @@ async function askAI(question, jid) {
       }),
     },
   );
+  if (res.ok || res.status !== 503) break;
+  await new Promise((r) => setTimeout(r, 2000));
+  }
   const data = await res.json();
   if (!res.ok) { console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300)); return `ERRO_${res.status}`; }
   const answer = (data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null)?.replace(/^\[[^\]]+\]\s*/, '');
@@ -100,8 +105,10 @@ async function reactToSticker(imagePath, senderName) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
   const img = await fs.readFile(imagePath);
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
+  let res;
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
+  res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -113,6 +120,9 @@ async function reactToSticker(imagePath, senderName) {
       }),
     },
   );
+  if (res.ok || res.status !== 503) break;
+  await new Promise((r) => setTimeout(r, 2000));
+  }
   const data = await res.json();
   const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
   try { return JSON.parse(txt.replace(/```json|```/g, '').trim()); } catch { return null; }
