@@ -146,6 +146,8 @@ async function start() {
             '🎧 *#faudio* + vídeo\nFigurinha com áudio de até 20 segundos\n\n' +
             '🖼️ *#f* + imagem ou vídeo\nFigurinha normal\n\n' +
             '🏆 *#rank*\nTop 5 que mais mandam mensagem no grupo\n\n' +
+            '🎲 *#dado* · 🪙 *#moeda* · 🎡 *#roleta*\nDiversão rápida\n\n' +
+            '🎁 *#sorteio*\nSorteia uma pessoa do grupo\n\n' +
             '📋 *#menu*\nMostra esse menu\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
@@ -168,6 +170,35 @@ async function start() {
         }
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
+        if (text === '#dado') {
+          const n = 1 + Math.floor(Math.random() * 6);
+          await sock.sendMessage(jid, { text: `🎲 Caiu *${n}*!` });
+          continue;
+        }
+        if (text === '#moeda') {
+          await sock.sendMessage(jid, { text: `🪙 Deu *${Math.random() < 0.5 ? 'cara' : 'coroa'}*!` });
+          continue;
+        }
+        if (text === '#roleta') {
+          const premios = ['💀 Morreu! A bala era de verdade.', '😅 Sobreviveu... dessa vez.', '🍀 Sorte grande! Ganhou o respeito do grupo.', '💸 Perdeu tudo no cassino imaginário.', '👑 Virou rei/rainha do grupo por 1 dia.', '🤡 Pagou mico, todo mundo viu.'];
+          await sock.sendMessage(jid, { text: '🎡 ' + premios[Math.floor(Math.random() * premios.length)] });
+          continue;
+        }
+        if (text === '#sorteio') {
+          if (!isGroup) {
+            await sock.sendMessage(jid, { text: 'O #sorteio só funciona em grupos.' });
+            continue;
+          }
+          const meta = await sock.groupMetadata(jid);
+          const members = meta.participants.map((p) => p.id);
+          const winner = members[Math.floor(Math.random() * members.length)];
+          await sock.sendMessage(jid, {
+            text: `🎁 O sorteado foi @${winner.split('@')[0]}! Parabéns! 🎉`,
+            mentions: [winner],
+          });
+          continue;
+        }
+
         const quoted = quotedMedia(msg);
         const faudioMsg = (m.videoMessage && caption.startsWith(PREFIXO)) ? msg
           : (text.startsWith(PREFIXO) && quoted?.message?.videoMessage) ? quoted : null;
