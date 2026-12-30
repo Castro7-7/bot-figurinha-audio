@@ -18,6 +18,7 @@ function expiraPendente(sock, jid, alvo, tipo) {
 }
 const roubos = new Map(); // grupo:user -> timestamp
 const caixas = new Map(); // grupo -> { premio }
+const ultimaCaixaEstado = new Map(); // grupo -> { estado: 'pega'|'expirada', nome, premio }
 const vitrines = new Map(); // grupo:user -> chave da foto da loja
 
 // Barra de chance da caixa: enche com conversa e com o tempo, mesmo parado
@@ -37,7 +38,9 @@ async function soltaCaixa(sock, groupJid) {
   await sock.sendMessage(groupJid, {
     text: `🎁 *CAIXA SURPRESA!* Quem mandar *#pegar* primeiro leva ${premio} moedas!`,
   }).catch(() => {});
-  setTimeout(() => caixas.delete(groupJid), 10 * 60 * 1000);
+  setTimeout(() => {
+    if (caixas.delete(groupJid)) ultimaCaixaEstado.set(groupJid, { estado: 'expirada', premio });
+  }, 10 * 60 * 1000);
 }
 
 export function iniciaTimerCaixa(sock, xpColRef) {
@@ -192,8 +195,15 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
 
   if (text === '#pegar') {
     const caixa = caixas.get(jid);
-    if (!caixa) { await send('Kkkkk pegar o quê? Não tem caixa nenhuma 😂'); return true; }
+    if (!caixa) {
+      const ultima = ultimaCaixaEstado.get(jid);
+      if (ultima?.estado === 'pega') await send(`Chegou tarde 😂 *${ultima.nome}* já pegou a caixa de ${ultima.premio} moedas.`);
+      else if (ultima?.estado === 'expirada') await send(`Não deu tempo 😂 A caixa de ${ultima.premio} moedas expirou. Tenta na próxima.`);
+      else await send('Kkkkk pegar o quê? Não tem caixa nenhuma 😂');
+      return true;
+    }
     caixas.delete(jid);
+    ultimaCaixaEstado.set(jid, { estado: 'pega', nome, premio: caixa.premio });
     await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: caixa.premio } }, { upsert: true });
     await send(`🎁 *${nome}* pegou a caixa e levou ${caixa.premio} moedas! 🤑`);
     return true;
