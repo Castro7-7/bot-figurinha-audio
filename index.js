@@ -11,6 +11,7 @@ import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
 import http from 'node:http';
+import { MongoClient } from 'mongodb';
 
 // Prefixo que a pessoa manda junto com o vídeo (na legenda).
 const PREFIXO = '#faudio';
@@ -31,6 +32,37 @@ async function saveMedia(msg, sock, ext) {
 }
 
 let pairingRequested = false;
+let countsCol = null;
+if (process.env.MONGODB_URI) {
+  const client = new MongoClient(process.env.MONGODB_URI);
+  client.connect().then(() => {
+    countsCol = client.db('bot-figurinha').collection('rank');
+  }).catch((e) => console.error('Mongo rank:', e.message));
+}
+const memCounts = new Map(); // reserva quando não tem Mongo
+
+async function countMessage(groupJid, userJid, name) {
+  if (countsCol) {
+    await countsCol.updateOne(
+      { _id: `${groupJid}|${userJid}` },
+      { $inc: { count: 1 }, $set: { group: groupJid, user: userJid, name: name || userJid.split('@')[0] } },
+      { upsert: true },
+    );
+  } else {
+    const key = `${groupJid}|${userJid}`;
+    const cur = memCounts.get(key) || { group: groupJid, user: userJid, name: name || userJid.split('@')[0], count: 0 };
+    cur.count++; if (name) cur.name = name;
+    memCounts.set(key, cur);
+  }
+}
+
+async function topRank(groupJid) {
+  if (countsCol) {
+    return countsCol.find({ group: groupJid }).sort({ count: -1 }).limit(5).toArray();
+  }
+  return [...memCounts.values()].filter((c) => c.group === groupJid)
+    .sort((a, b) => b.count - a.count).slice(0, 5);
+}
 
 async function start() {
   const { state, saveCreds } = process.env.MONGODB_URI
@@ -86,11 +118,36 @@ async function start() {
         const text = (m.conversation || m.extendedTextMessage?.text || '').trim().toLowerCase();
         const caption = (m.videoMessage?.caption || m.imageMessage?.caption || '').trim().toLowerCase();
 
-        if (text === '!ajuda' || text === '!menu') {
+        const isGroup = jid.endsWith('@g.us');
+        if (isGroup) {
+          const sender = msg.key.participant || jid;
+          countMessage(jid, sender, msg.pushName).catch(() => {});
+        }
+
+        if (text === '!ajuda' || text === '#menu' || text === '!menu') {
           await sock.sendMessage(jid, { text:
-            'Bot de figurinha com áudio\n\n' +
-            `Manda um vídeo com a legenda ${PREFIXO} que eu devolvo a figurinha de áudio, de até ${MAX_SEGUNDOS} segundos, quadrada e com o som original.\n` +
-            `Manda imagem ou vídeo curto com a legenda ${PREFIXO_STICKER} pra virar figurinha normal.` });
+            '☣️ *DN Castro Lab — Bot de Figurinhas* ☣️\n\n' +
+            '🎧 *#faudio* + vídeo\nFigurinha com áudio de até 20 segundos\n\n' +
+            '🖼️ *#f* + imagem ou vídeo\nFigurinha normal\n\n' +
+            '🏆 *#rank*\nTop 5 que mais mandam mensagem no grupo\n\n' +
+            '📋 *#menu*\nMostra esse menu\n\n' +
+            '_Feito por DN Castro Lab ☣️_' });
+          continue;
+        }
+
+        if (text === '#rank') {
+          if (!isGroup) {
+            await sock.sendMessage(jid, { text: 'O #rank só funciona em grupos.' });
+            continue;
+          }
+          const top = await topRank(jid);
+          if (!top.length) {
+            await sock.sendMessage(jid, { text: 'Ainda não contei nenhuma mensagem nesse grupo. Conversem aí que o rank aparece.' });
+            continue;
+          }
+          const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+          const lines = top.map((c, i) => `${medals[i]} ${c.name} — ${c.count} mensagens`);
+          await sock.sendMessage(jid, { text: '🏆 *Rank do grupo* 🏆\n\n' + lines.join('\n') + '\n\n_Feito por DN Castro Lab ☣️_' });
           continue;
         }
 
