@@ -752,7 +752,7 @@ async function start() {
         if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('#') && !rawText.startsWith('!')) {
           let question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
           const quotedBotText = ctxInfo?.quotedMessage?.conversation || ctxInfo?.quotedMessage?.extendedTextMessage?.text;
-          if (repliedToBot && quotedBotText) question = `(respondendo à sua mensagem: "${quotedBotText}") ${question}`;
+          if (quotedBotText) question = `(mensagem marcada: "${quotedBotText}") ${question}`;
           const answer = await askAI(isOwner(msg) ? `[Daniel\'s, seu dono] ${question}` : `[${msg.pushName || 'alguém'}] ${question}`, jid).catch(() => null);
           const fallback = answer === 'SEM_CHAVE'
             ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
