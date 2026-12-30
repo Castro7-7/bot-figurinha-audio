@@ -63,6 +63,7 @@ function quotedMedia(msg) {
 const chatHistory = new Map();
 const enquetes = new Map();
 const gruposSilenciados = new Set();
+const configAluguel = { preco: 25, dias: 30 };
 let logsGeradas = 0;
 const logOriginal = console.log;
 console.log = (...args) => { logsGeradas++; logOriginal(...args); }; // id da mensagem -> enquete ativa
@@ -572,7 +573,8 @@ async function start() {
               '⭐ *"darxp* @pessoa valor\n' +
               '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
               '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n' +
-              '🗑️ *"del* marcando mensagem do bot — apaga ela\n\n' +
+              '🗑️ *"del* marcando mensagem do bot — apaga ela\n' +
+              '💵 *"fatura* — aluguel do bot: preço, dias e grupos\n\n' +
               '_Só você abre isso, Daniel\'s._',
           }, { quoted: msg });
           continue;
@@ -732,6 +734,36 @@ async function start() {
           await sock.sendMessage(jid, {
             text: `🍀 *Sua sorte de hoje*\n\nNúmero da sorte: *${numero}*\n${previsoes[hash % previsoes.length]}`,
           }, { quoted: msg });
+          continue;
+        }
+
+
+        if (text === '"fatura' && isOwner(msg)) {
+          const grupos = await sock.groupFetchAllParticipating().catch(() => ({}));
+          const lista = Object.values(grupos);
+          await sock.sendMessage(jid, {
+            text: '💵 *FATURAMENTO / ALUGUEL DO BOT*\n\n' +
+              `Preço atual: R$ ${configAluguel.preco.toFixed(2).replace('.', ',')} por ${configAluguel.dias} dias\n` +
+              `Grupos ativos: ${lista.length}\n` +
+              `Potencial mensal: R$ ${(configAluguel.preco * lista.length).toFixed(2).replace('.', ',')}\n\n` +
+              '💲 *"preco valor* — muda o preço do aluguel\n' +
+              '📅 *"dias numero* — muda os dias por aluguel\n' +
+              '👥 *"grupos* — lista os grupos ativos',
+          }, { quoted: msg });
+          continue;
+        }
+        if (text.startsWith('"preco ') && isOwner(msg)) {
+          const valor = parseFloat(rawTextGlobal.replace(/^"preco\s*/i, '').replace(',', '.'));
+          if (!valor) { await sock.sendMessage(jid, { text: 'Manda: "preco 25' }, { quoted: msg }); continue; }
+          configAluguel.preco = valor;
+          await sock.sendMessage(jid, { text: `💲 Preço do aluguel: R$ ${valor.toFixed(2).replace('.', ',')} por ${configAluguel.dias} dias.` }, { quoted: msg });
+          continue;
+        }
+        if (text.startsWith('"dias ') && isOwner(msg)) {
+          const dias = parseInt(rawTextGlobal.replace(/^"dias\s*/i, ''), 10);
+          if (!dias) { await sock.sendMessage(jid, { text: 'Manda: "dias 30' }, { quoted: msg }); continue; }
+          configAluguel.dias = dias;
+          await sock.sendMessage(jid, { text: `📅 Aluguel vale ${dias} dias por R$ ${configAluguel.preco.toFixed(2).replace('.', ',')}.` }, { quoted: msg });
           continue;
         }
 
