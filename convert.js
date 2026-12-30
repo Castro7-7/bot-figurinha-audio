@@ -93,8 +93,15 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
       : duration <= 12
         ? [[8, 25], [7, 25], [6, 25], [6, 20]]
         : [[6, 20], [5, 25], [4, 35], [4, 25]];
-  const attempts = tiers.map(([fps, q]) => [duration, fps, q]);
-  for (const [seconds, fps, quality] of attempts) {
+  const attempts = [
+    ...tiers.map(([fps, q]) => [duration, fps, q, 512]),
+    // Reserva extrema: vídeo com muito movimento estoura 1 MB nas faixas
+    // normais; desce qualidade, quadros e tamanho até caber, sempre com a
+    // mesma duração do áudio. Acima de 1 MB o WhatsApp não baixa a figurinha.
+    [duration, 4, 15, 512], [duration, 3, 20, 512], [duration, 3, 15, 384],
+    [duration, 3, 10, 320], [duration, 2, 10, 256],
+  ];
+  for (const [seconds, fps, quality, sizePx] of attempts) {
     await run('ffmpeg', [
       '-y', '-i', inputPath,
       '-t', String(Math.min(seconds, maxSeconds)),
