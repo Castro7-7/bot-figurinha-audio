@@ -76,7 +76,13 @@ export async function handleUtilidades(sock, msg, jid, textoBruto, helpers) {
         const args2 = ehVideo || lower.startsWith('"baixar')
           ? ['--no-playlist', '-f', 'best[height<=480]/best', '-o', destino, fonte]
           : ['--no-playlist', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '-o', destino, fonte];
-        await run('yt-dlp', args2, { timeout: 180000 });
+        try {
+          await run('yt-dlp', args2, { timeout: 180000 });
+        } catch (e2) {
+          if (ehVideo || lower.startsWith('"baixar') || /^https?:\/\//.test(pedido)) throw e2;
+          console.error('download tentativa 2:', e2.message.slice(0, 200));
+          await run('yt-dlp', ['--no-playlist', '-x', '--audio-format', 'mp3', '-o', destino, `scsearch1:${pedido}`], { timeout: 180000 });
+        }
       }
       if (ehVideo || lower.startsWith('"baixar')) {
         await sock.sendMessage(jid, { video: { url: destino } }, { quoted: msg });
