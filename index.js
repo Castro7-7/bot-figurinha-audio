@@ -10,6 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
+import { bannerPerfil, nivelDe, patenteDe } from './xp.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -137,10 +138,13 @@ async function reactToSticker(imagePath, senderName) {
 
 let pairingRequested = false;
 let countsCol = null;
+let xpCol = null;
+const xpCooldown = new Map();
 if (process.env.MONGODB_URI) {
   const client = new MongoClient(process.env.MONGODB_URI);
   client.connect().then(() => {
     countsCol = client.db('bot-figurinha').collection('rank');
+    xpCol = client.db('bot-figurinha').collection('xp');
   }).catch((e) => console.error('Mongo rank:', e.message));
 }
 const memCounts = new Map(); // reserva quando não tem Mongo
@@ -155,6 +159,37 @@ function isOwner(msg) {
   // WhatsApp novo usa LID no participant; o número real vem no Alt
   const candidates = [msg.key.participantAlt, msg.key.remoteJidAlt, msg.key.participant, msg.key.remoteJid];
   return candidates.some((c) => c && c.split(':')[0].split('@')[0].replace(/\D/g, '') === owner);
+}
+
+async function gainXp(sock, groupJid, msg) {
+  const userJid = msg.key.participant;
+  const key = `${groupJid}:${userJid}`;
+  const now = Date.now();
+  if (now - (xpCooldown.get(key) || 0) < 60000) return; // anti-spam: 1x por minuto
+  xpCooldown.set(key, now);
+  const gain = 8 + Math.floor(Math.random() * 11); // 8 a 18 XP
+  const today = new Date().toDateString();
+  const doc = await xpCol.findOne({ groupJid, userJid });
+  const before = doc?.xp || 0;
+  let streak = doc?.streak || 0;
+  if (doc?.lastDay !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    streak = doc?.lastDay === yesterday ? streak + 1 : 1;
+  }
+  const xp = before + gain + (streak > 1 ? Math.min(streak, 10) : 0);
+  await xpCol.updateOne(
+    { groupJid, userJid },
+    { $set: { xp, name: msg.pushName || doc?.name || '', streak, lastDay: today }, $inc: { mensagens: 1 } },
+    { upsert: true },
+  );
+  const levelBefore = nivelDe(before);
+  const levelAfter = nivelDe(xp);
+  if (levelAfter > levelBefore) {
+    const p = patenteDe(levelAfter);
+    await sock.sendMessage(groupJid, {
+      text: `⬆️ *${msg.pushName || 'Alguém'}* subiu pro nível ${levelAfter}! Patente: ${p.nome} 🎉`,
+    }).catch(() => {});
+  }
 }
 
 async function countMessage(groupJid, userJid, name) {
@@ -239,6 +274,7 @@ async function start() {
         if (isGroup) {
           const sender = msg.key.participant || jid;
           countMessage(jid, sender, msg.pushName).catch(() => {});
+          if (xpCol) gainXp(sock, jid, msg).catch(() => {});
         }
 
         // Figurinha recebida (normal ou com áudio): IA olha e reage
@@ -341,6 +377,34 @@ async function start() {
             await sock.sendMessage(jid, { text: '🛡️ Link apagado. Aqui não, campeão.' });
             continue;
           }
+        }
+
+        if (text === '#perfil') {
+          if (!isGroup) {
+            await sock.sendMessage(jid, { text: 'Perfil é por grupo, manda #perfil num grupo.' }, { quoted: msg });
+            continue;
+          }
+          const userJid = msg.key.participant;
+          const doc = xpCol ? await xpCol.findOne({ groupJid: jid, userJid }) : null;
+          const xp = doc?.xp || 0;
+          const level = nivelDe(xp);
+          let posicao = 1;
+          if (xpCol) posicao = (await xpCol.countDocuments({ groupJid: jid, xp: { $gt: xp } })) + 1;
+          let fotoBase64 = null;
+          try {
+            const url = await sock.profilePictureUrl(userJid, 'image');
+            const r = await fetch(url);
+            fotoBase64 = Buffer.from(await r.arrayBuffer()).toString('base64');
+          } catch {}
+          const banner = await bannerPerfil({
+            nome: msg.pushName || doc?.name || 'Sem nome',
+            xp, level, posicao,
+            mensagens: doc?.mensagens || 0,
+            streak: doc?.streak || 0,
+            fotoBase64,
+          });
+          await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️` }, { quoted: msg });
+          continue;
         }
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
