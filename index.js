@@ -13,7 +13,8 @@ import { useMongoAuthState } from './auth-mongo.js';
 import http from 'node:http';
 
 // Prefixo que a pessoa manda junto com o vídeo (na legenda).
-const PREFIXO = '!figaudio';
+const PREFIXO = '#faudio';
+const PREFIXO_STICKER = '#f';
 const MAX_SEGUNDOS = 20;
 
 const TMP = path.resolve('tmp');
@@ -89,12 +90,13 @@ async function start() {
           await sock.sendMessage(jid, { text:
             'Bot de figurinha com áudio\n\n' +
             `Manda um vídeo com a legenda ${PREFIXO} que eu devolvo a figurinha de áudio, de até ${MAX_SEGUNDOS} segundos, quadrada e com o som original.\n` +
-            'Manda imagem ou vídeo curto com a legenda !sticker pra virar figurinha normal.' });
+            `Manda imagem ou vídeo curto com a legenda ${PREFIXO_STICKER} pra virar figurinha normal.` });
           continue;
         }
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
         if (m.videoMessage && caption.startsWith(PREFIXO)) {
+          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
           const input = await saveMedia(msg, sock, 'mp4');
           const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
           const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
@@ -110,7 +112,8 @@ async function start() {
         }
 
         // Figurinha normal: imagem/vídeo com legenda !sticker
-        if ((m.imageMessage || m.videoMessage) && caption.startsWith('!sticker')) {
+        if ((m.imageMessage || m.videoMessage) && caption.startsWith(PREFIXO_STICKER) && !caption.startsWith(PREFIXO)) {
+          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
           const isVideo = Boolean(m.videoMessage);
           const input = await saveMedia(msg, sock, isVideo ? 'mp4' : 'jpg');
           const out = input.replace(/\.(mp4|jpg)$/, '.webp');
