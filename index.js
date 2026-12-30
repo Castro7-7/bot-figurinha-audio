@@ -297,6 +297,38 @@ async function start() {
           if (xpCol) gainXp(sock, jid, msg).catch(() => {});
         }
 
+        // #analisar + foto (legenda ou marcando): IA crítica e sincera
+        const analisarAlvo = caption.startsWith('#analisar') ? msg
+          : (text.startsWith('#analisar') && quotedMedia(msg)?.message?.imageMessage ? quotedMedia(msg) : null);
+        if (analisarAlvo) {
+          await sock.sendMessage(jid, { react: { text: '🧐', key: msg.key } });
+          try {
+            const imgPath = await saveMedia(analisarAlvo, sock, 'jpg');
+            const pergunta = (caption || rawTextGlobal).replace(/^#analisar\s*/i, '').trim();
+            const img = await fs.readFile(imgPath);
+            let res;
+            for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
+              res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [
+                  { text: `Você é o DN BOT, crítico sincero e sem filtro do DN Castro Lab. Analise essa foto de verdade: pessoa, animal, objeto ou cenário, o que for. Seja honesto, direto e engraçado, sem passar pano, mas sem ser cruel de graça. ${pergunta ? `A pessoa perguntou: "${pergunta}". Responda a pergunta com sinceridade total.` : 'Dê sua análise sincera do que viu.'} Máximo 4 frases curtas, igual humano no WhatsApp, pode usar emoji. Quem mandou foi ${msg.pushName || 'alguém'}; com menina seja um pouco mais gentil, com homem pode zoar mais. Nunca cite o nome da pessoa.` },
+                  { inlineData: { mimeType: 'image/jpeg', data: img.toString('base64') } },
+                ] }] }),
+              });
+              if (res.ok || res.status !== 503) break;
+              await new Promise((r) => setTimeout(r, 2000));
+            }
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || 'Não consegui analisar isso aí.';
+            await sock.sendMessage(jid, { text: txt }, { quoted: msg });
+            await fs.rm(imgPath, { force: true });
+          } catch (e) {
+            console.error('#analisar:', e.message);
+            await sock.sendMessage(jid, { text: 'Deu erro analisando. Manda a foto de novo.' }, { quoted: msg });
+          }
+          continue;
+        }
+
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
