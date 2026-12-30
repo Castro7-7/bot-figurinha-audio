@@ -77,7 +77,7 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
   // A animação precisa caber em 1 MB; o som pode ser mais longo que ela.
   // Tenta do melhor pro mais leve até caber.
   const attempts = [
-    [maxSeconds, 10, 45], [10, 8, 35], [6, 8, 35], [6, 6, 25], [4, 6, 20],
+    [8, 8, 32], [6, 8, 35], [6, 6, 25], [4, 6, 20],
   ];
   for (const [seconds, fps, quality] of attempts) {
     await run('ffmpeg', [
