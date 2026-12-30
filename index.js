@@ -908,6 +908,8 @@ async function start() {
             '👥 *GRUPO*\n' +
             '👤 *"perfil* — seu banner com nível e patente\n' +
             '🏆 *"rank* — top 10 que mais mandam mensagem\n' +
+            '💰 *"rankd* — top 10 mais ricos do grupo\n' +
+            '🌍 *"rankg* — top 10 mais ricos global\n' +
             '🏅 *"podio* — pódio de XP do mês\n' +
             '🎁 *"sorteio* — sorteia uma pessoa do grupo\n' +
             '💘 *"casal* — casal do dia\n' +
@@ -1005,6 +1007,32 @@ async function start() {
             '✏️ *"nomegp* · *"descgp* · *"fotogp* · *"resetlink*\n' +
             '👥 *"grupoinfo*\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
+          continue;
+        }
+
+
+        if ((text === '"rankd' || text === '"rankg') && xpCol) {
+          const global = text === '"rankg';
+          let top;
+          if (global) {
+            top = await xpCol.aggregate([
+              { $group: { _id: '$userJid', moedas: { $sum: '$moedas' }, name: { $first: '$name' } } },
+              { $sort: { moedas: -1 } }, { $limit: 10 },
+            ]).toArray();
+            top = top.map((d) => ({ userJid: d._id, moedas: d.moedas, name: d.name }));
+          } else {
+            top = await xpCol.find({ groupJid: jid }).sort({ moedas: -1 }).limit(10).toArray();
+          }
+          if (!top.length) {
+            await sock.sendMessage(jid, { text: 'Ninguém tem moedas ainda. Conversem que ganha.' }, { quoted: msg });
+            continue;
+          }
+          const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+          const lines = top.map((d, i) => `${medals[i]} @${d.userJid.split('@')[0]} — ${d.moedas || 0} moedas`);
+          await sock.sendMessage(jid, {
+            text: (global ? '🌍 *Rank global de dinheiro*\n\n' : '💰 *Rank de dinheiro do grupo*\n\n') + lines.join('\n'),
+            mentions: top.map((d) => d.userJid),
+          }, { quoted: msg });
           continue;
         }
 
