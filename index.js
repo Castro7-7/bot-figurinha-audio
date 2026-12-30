@@ -529,6 +529,53 @@ async function start() {
 
 
 
+
+        // Menu secreto: só o dono abre
+        if (text === '"secreto') {
+          if (!isOwner(msg)) {
+            await sock.sendMessage(jid, { text: ['Kkkkk secreto pra você não 😂', 'Tentou. Não é pra você 💀', 'Esse menu não existe pra você 😌'][Math.floor(Math.random() * 3)] }, { quoted: msg });
+            continue;
+          }
+          await sock.sendMessage(jid, {
+            text: '🔐 *MENU SECRETO DO DONO*\n\n' +
+              '📊 *"status* — tempo ligado, memória e fila\n' +
+              '👥 *"grupos* — grupos onde o bot está\n' +
+              '🏆 *"topgeral* — maiores XP de todos os grupos\n' +
+              '📢 *"aviso* texto — manda aviso em todos os grupos\n\n' +
+              '_Só você abre isso, Daniel\'s._',
+          }, { quoted: msg });
+          continue;
+        }
+        if (text === '"status' && isOwner(msg)) {
+          const up = Math.floor(process.uptime());
+          const h = Math.floor(up / 3600), min = Math.floor(up % 3600 / 60);
+          const mem = Math.round(process.memoryUsage().rss / 1048576);
+          await sock.sendMessage(jid, { text: `📊 *Status do bot*\nLigado há ${h}h${min}min\nMemória: ${mem} MB\nFila de figurinhas: ${queueSize}` }, { quoted: msg });
+          continue;
+        }
+        if (text === '"grupos' && isOwner(msg)) {
+          const grupos = await sock.groupFetchAllParticipating().catch(() => ({}));
+          const lista = Object.values(grupos).map((g) => `• ${g.subject} (${g.participants.length} membros)`);
+          await sock.sendMessage(jid, { text: `👥 *Grupos do bot (${lista.length})*\n\n${lista.join('\n') || 'Nenhum grupo.'}` }, { quoted: msg });
+          continue;
+        }
+        if (text === '"topgeral' && isOwner(msg) && xpCol) {
+          const top = await xpCol.find({}).sort({ xp: -1 }).limit(10).toArray();
+          const linhas = top.map((d, i) => `${i + 1}. ${d.name || 'Sem nome'} — nível ${nivelDe(d.xp || 0)} · ${d.xp || 0} XP · ${d.moedas || 0} moedas`);
+          await sock.sendMessage(jid, { text: `🏆 *Top geral*\n\n${linhas.join('\n')}` }, { quoted: msg });
+          continue;
+        }
+        if (text.startsWith('"aviso ') && isOwner(msg)) {
+          const aviso = rawTextGlobal.replace(/^"aviso\s+/i, '').trim();
+          const grupos = await sock.groupFetchAllParticipating().catch(() => ({}));
+          let enviados = 0;
+          for (const g of Object.values(grupos)) {
+            await sock.sendMessage(g.id, { text: `📢 *AVISO*\n\n${aviso}` }).then(() => enviados++).catch(() => {});
+          }
+          await sock.sendMessage(jid, { text: `Aviso mandado em ${enviados} grupo(s).` }, { quoted: msg });
+          continue;
+        }
+
         // "enquete pergunta | opção1 | opção2 ... votação por reação
         if (text.startsWith('"enquete')) {
           const partes = rawTextGlobal.replace(/^"enquete\s*/i, '').split('|').map((p) => p.trim()).filter(Boolean);
