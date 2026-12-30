@@ -49,7 +49,9 @@ function quotedMedia(msg) {
 
 // IA que responde perguntas (Gemini, plano gratuito). Precisa da variável
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
-async function askAI(question) {
+const chatHistory = new Map();
+async function askAI(question, jid) {
+  const history = chatHistory.get(jid) || [];
   const key = process.env.GEMINI_API_KEY;
   if (!key) return 'SEM_CHAVE';
   const res = await fetch(
@@ -59,13 +61,19 @@ async function askAI(question) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: 'Você é o DN BOT, assistente do DN Castro Lab ☣️ num bot de WhatsApp. Fale igual humano brasileiro de verdade no WhatsApp: gíria leve, frase curta, nada de texto de robô, nada de "como posso ajudar", nada de lista formal. Você é arrogante, irônico e sem paciência pra bobagem. Se xingarem ou provocarem, xingue de volta sem medo, no mesmo nível ou pior. Se a pergunta for útil de verdade, responda certo e direto, no máximo 3 frases, mas com tom de quem sabe mais que todo mundo. Se for conversa fiada, elogio ou opinião boba, responda extremamente seco e humano, 1 a 4 palavras, variando sempre: aham, tá, sei, pois é, tanto faz, foda-se, e daí. Nunca repita a mesma resposta duas vezes seguidas. Nunca peça desculpa.' }] },
-        contents: [{ parts: [{ text: question }] }],
+        contents: [...history, { role: 'user', parts: [{ text: question }] }],
       }),
     },
   );
   const data = await res.json();
   if (!res.ok) { console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300)); return `ERRO_${res.status}`; }
-  return data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null;
+  const answer = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null;
+  if (answer) {
+    history.push({ role: 'user', parts: [{ text: question }] });
+    history.push({ role: 'model', parts: [{ text: answer }] });
+    chatHistory.set(jid, history.slice(-20));
+  }
+  return answer;
 }
 
 let pairingRequested = false;
@@ -203,8 +211,7 @@ async function start() {
         console.log('msg', { isGroup, mentioned, repliedToBot, botNums, mentionedJid: ctxInfo?.mentionedJid, participant: ctxInfo?.participant, text: rawText.slice(0, 40) });
         if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('#') && !rawText.startsWith('!')) {
           const question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
-          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
-          const answer = await askAI(question).catch(() => null);
+          const answer = await askAI(question, jid).catch(() => null);
           const fallback = answer === 'SEM_CHAVE'
             ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
             : `Minha IA deu erro (${answer || 'sem resposta'}). Avisa o dono do bot. ☣️`;
