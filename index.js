@@ -417,7 +417,7 @@ async function start() {
           let question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
           const quotedBotText = ctxInfo?.quotedMessage?.conversation || ctxInfo?.quotedMessage?.extendedTextMessage?.text;
           if (repliedToBot && quotedBotText) question = `(respondendo à sua mensagem: "${quotedBotText}") ${question}`;
-          const answer = await askAI(`[${msg.pushName || 'alguém'}] ${question}`, jid).catch(() => null);
+          const answer = await askAI(isOwner(msg) ? `[Daniel\'s, seu dono] ${question}` : `[${msg.pushName || 'alguém'}] ${question}`, jid).catch(() => null);
           const fallback = answer === 'SEM_CHAVE'
             ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
             : `Minha IA deu erro (${answer || 'sem resposta'}). Avisa o dono do bot. ☣️`;
