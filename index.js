@@ -191,12 +191,16 @@ async function start() {
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
         // Pergunta pra IA: marcar o bot ou responder uma mensagem dele
-        const botId = (sock.user?.id || '').split(':')[0] + '@s.whatsapp.net';
+        const botNums = [sock.user?.id, sock.user?.lid]
+          .filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
         const ctxInfo = m.extendedTextMessage?.contextInfo;
-        const mentioned = ctxInfo?.mentionedJid?.includes(botId);
-        const repliedToBot = ctxInfo?.participant === botId;
+        const mentioned = (ctxInfo?.mentionedJid || [])
+          .some((j) => botNums.includes(j.split(':')[0].split('@')[0]));
+        const repliedToBot = ctxInfo?.participant
+          && botNums.includes(ctxInfo.participant.split(':')[0].split('@')[0]);
         const rawText = (m.conversation || m.extendedTextMessage?.text || '').trim();
-        if ((mentioned || repliedToBot) && rawText && !rawText.startsWith('#')) {
+        console.log('msg', { isGroup, mentioned, repliedToBot, botNums, mentionedJid: ctxInfo?.mentionedJid, participant: ctxInfo?.participant, text: rawText.slice(0, 40) });
+        if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('#') && !rawText.startsWith('!')) {
           const question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
           const answer = await askAI(question).catch(() => null);
