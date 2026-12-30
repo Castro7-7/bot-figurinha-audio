@@ -546,7 +546,8 @@ async function start() {
               '🪙 *"darmoedas* @pessoa valor\n' +
               '⭐ *"darxp* @pessoa valor\n' +
               '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
-              '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n\n' +
+              '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n' +
+              '🗑️ *"del* marcando mensagem do bot — apaga ela\n\n' +
               '_Só você abre isso, Daniel\'s._',
           }, { quoted: msg });
           continue;
@@ -602,6 +603,17 @@ async function start() {
         if ((text === '"silenciar' || text === '"dessilenciar') && isOwner(msg)) {
           if (text === '"silenciar') gruposSilenciados.add(jid); else gruposSilenciados.delete(jid);
           await sock.sendMessage(jid, { text: text === '"silenciar' ? 'Bot silenciado neste grupo 🔇' : 'Bot de volta 🔊' }, { quoted: msg });
+          continue;
+        }
+
+
+        if (text === '"del' && isOwner(msg)) {
+          const ctx = m.extendedTextMessage?.contextInfo;
+          if (!ctx?.stanzaId) {
+            await sock.sendMessage(jid, { text: 'Marca uma mensagem minha e manda "del' }, { quoted: msg });
+            continue;
+          }
+          await sock.sendMessage(jid, { delete: { remoteJid: jid, fromMe: true, id: ctx.stanzaId } }).catch(() => {});
           continue;
         }
 
