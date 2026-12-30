@@ -181,11 +181,13 @@ async function gainXp(sock, groupJid, msg) {
   const xp = before + gain + (streak > 1 ? Math.min(streak, 10) : 0);
   const moedasGain = 2 + Math.floor(Math.random() * 4);
   const missaoMsgs = (doc?.missaoDia === today ? doc.missaoMsgs || 0 : 0) + 1;
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const xpMes = (doc?.mesRef === mesAtual ? doc.xpMes || 0 : 0) + gain;
   const missaoCompleta = missaoMsgs >= 20 && doc?.missaoFeita !== today;
   await xpCol.updateOne(
     { groupJid, userJid },
     {
-      $set: { xp: xp + (missaoCompleta ? 50 : 0), name: msg.pushName || doc?.name || '', streak, lastDay: today, missaoDia: today, missaoMsgs, ...(missaoCompleta ? { missaoFeita: today } : {}) },
+      $set: { xp: xp + (missaoCompleta ? 50 : 0), name: msg.pushName || doc?.name || '', streak, lastDay: today, missaoDia: today, missaoMsgs, mesRef: mesAtual, xpMes, ...(missaoCompleta ? { missaoFeita: today } : {}) },
       $inc: { mensagens: 1, moedas: moedasGain + (missaoCompleta ? 100 : 0) },
     },
     { upsert: true },
@@ -272,6 +274,28 @@ async function start() {
         for (const v of velhos) {
           await sock.sendMessage(v.groupJid, { delete: v.bannerKey }).catch(() => {});
           await xpCol.updateOne({ _id: v._id }, { $unset: { bannerKey: '', bannerEm: '' } }).catch(() => {});
+        }
+        // Temporada: virou o mês, coroa o campeão e zera só a contagem do mês
+        const mesAgora = new Date().toISOString().slice(0, 7);
+        const antigos = await xpCol.find({ mesRef: { $exists: true, $ne: mesAgora }, xpMes: { $gt: 0 } }).toArray().catch(() => []);
+        if (antigos.length) {
+          const porGrupo = {};
+          for (const d of antigos) (porGrupo[d.groupJid] = porGrupo[d.groupJid] || []).push(d);
+          const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+          for (const [grupo, docs] of Object.entries(porGrupo)) {
+            const campeao = docs.sort((a, b) => b.xpMes - a.xpMes)[0];
+            const mesNome = meses[parseInt(campeao.mesRef.slice(5, 7), 10) - 1];
+            await xpCol.updateOne({ _id: campeao._id }, { $set: { tituloTemporada: `👑 Rei de ${mesNome}` } }).catch(() => {});
+            await sock.sendMessage(grupo, {
+              text: `🏆 *FIM DA TEMPORADA DE ${mesNome.toUpperCase()}*
+
+@${campeao.userJid.split('@')[0]} foi quem mais conversou e upou no mês, com ${campeao.xpMes} XP!
+
+Ganhou o título *👑 Rei de ${mesNome}* no perfil. Nova temporada começou, pódio zerado, quem leva esse mês? 🔥`,
+              mentions: [campeao.userJid],
+            }).catch(() => {});
+          }
+          await xpCol.updateMany({ mesRef: { $ne: mesAgora } }, { $set: { xpMes: 0, mesRef: mesAgora } }).catch(() => {});
         }
         const lojasVelhas = await xpCol.find({ lojaEm: { $lt: Date.now() - 5 * 60000 } }).toArray().catch(() => []);
         if (lojasVelhas.length) console.log('lojas pra apagar:', lojasVelhas.length);
@@ -483,7 +507,7 @@ async function start() {
             streak: doc?.streak || 0,
             fotoBase64,
           });
-          const bannerMsg = await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️\n🪙 ${doc?.moedas || 0} moedas${doc?.titulo ? ` · 👑 ${doc.titulo}` : ''}${doc?.casadoCom ? ' · 💍 Casado(a)' : ''}` }, { quoted: msg });
+          const bannerMsg = await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️\n🪙 ${doc?.moedas || 0} moedas${doc?.titulo ? ` · 👑 ${doc.titulo}` : ''}${doc?.casadoCom ? ' · 💍 Casado(a)' : ''}${doc?.tituloTemporada ? `\n${doc.tituloTemporada}` : ''}` }, { quoted: msg });
           // Banner apaga em 24h pra não encher a mídia do grupo
           if (xpCol) {
             await xpCol.updateOne({ groupJid: jid, userJid },
@@ -524,7 +548,7 @@ async function start() {
             await sock.sendMessage(jid, { text: 'Pódio é por grupo 😂' }, { quoted: msg });
             continue;
           }
-          const top = await xpCol.find({ groupJid: jid }).sort({ xp: -1 }).limit(5).toArray();
+          const top = await xpCol.find({ groupJid: jid }).sort({ xpMes: -1 }).limit(5).toArray();
           if (!top.length) {
             await sock.sendMessage(jid, { text: 'Ninguém tem XP ainda nesse grupo. Conversem mais 😂' }, { quoted: msg });
             continue;

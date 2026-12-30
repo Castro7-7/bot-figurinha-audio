@@ -143,7 +143,7 @@ export async function podioXp(top) {
     <text x="118" y="${y + 74}" font-size="44" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${i + 1}</text>
     <text x="190" y="${y + 54}" font-size="38" font-family="sans-serif" font-weight="bold" fill="#ffffff">${nome}</text>
     <text x="190" y="${y + 94}" font-size="27" font-family="sans-serif" fill="${pat.cor}">${pat.nome} · Nível ${level}</text>
-    <text x="920" y="${y + 72}" font-size="40" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="end">${d.xp || 0} XP</text>`;
+    <text x="920" y="${y + 72}" font-size="40" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="end">${d.xpMes || 0} XP no mês</text>`;
   });
   const svg = `<svg width="1000" height="960" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1030"/><stop offset="1" stop-color="#0a0616"/></linearGradient>
