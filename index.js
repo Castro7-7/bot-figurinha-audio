@@ -104,7 +104,8 @@ async function start() {
             sound: { url: audioOut },
           }, { quoted: msg });
           await fs.rm(input, { force: true });
-          await fs.rm(out, { force: true });
+          await fs.rm(stickerOut, { force: true });
+          await fs.rm(audioOut, { force: true });
           continue;
         }
 
