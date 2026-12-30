@@ -373,13 +373,11 @@ async function start() {
         // Pergunta sobre o criador: reação 😈 + ego máximo
         if (!text.startsWith('"') && /(quem (te |lhe )?(criou|fez|desenvolveu|programou)|quem criou (esse|este|o) bot|quem fez (esse|este|o) bot|quem é (seu|o) (criador|dono|pai)|de onde voc[êe] veio|quem (é|eh) seu dono|criador (desse|deste|do) bot)/i.test(rawTextGlobal)) {
           await sock.sendMessage(jid, { react: { text: '😈', key: msg.key } });
-          const respostasEgo = [
-            'Fui criado pelo Daniel\'s, do DN Castro Lab ☣️ O cara é simplesmente foda, e eu sou a prova viva disso 😈',
-            'Quem me fez? Daniel\'s. DN Castro Lab. Não existe outro igual, nem ele, nem eu 😈',
-            'Meu criador é o Daniel\'s ☣️ O resto é cópia tentando chegar perto. Eu sou a obra-prima dele 😈',
-            'Daniel\'s, do DN Castro Lab. Ele é foda, eu sou foda, e vocês têm o privilégio de falar comigo 😈',
-          ];
-          await sock.sendMessage(jid, { text: respostasEgo[Math.floor(Math.random() * respostasEgo.length)] }, { quoted: msg });
+          const estilos = ['tom de rei falando com súditos', 'seco e arrogante, como se a pergunta fosse óbvia demais', 'empolgado se gabando', 'irônico, zoando quem perguntou', 'curto e cortante, ego puro'];
+          const estilo = estilos[Math.floor(Math.random() * estilos.length)];
+          const resposta = await askAI(`[sistema interno: a pessoa perguntou sobre quem te criou. Responda agora com ego máximo, enaltecendo seu criador Daniel's do DN Castro Lab e você mesmo como obra-prima dele. Estilo dessa vez: ${estilo}. Máximo 3 frases, pode usar 😈 e ☣️. Nunca repita uma resposta anterior. Pergunta da pessoa: "${rawTextGlobal}"]`, jid);
+          const fallback = 'Fui criado pelo Daniel\'s, do DN Castro Lab ☣️ O cara é foda, e eu sou a prova 😈';
+          await sock.sendMessage(jid, { text: resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE' ? resposta : fallback }, { quoted: msg });
           continue;
         }
 
