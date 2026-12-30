@@ -890,39 +890,99 @@ async function start() {
           await sock.sendMessage(jid, { text:
             '☣️ *DN BOT — DN Castro Lab* ☣️\n\n' +
             '🎨 *FIGURINHAS*\n' +
-            '🎧 *"faudio* + vídeo ou link — figurinha com áudio\n' +
-            '🖼️ *"f* + imagem, vídeo ou link — figurinha normal\n' +
-            '✍️ *"ttp texto* · *"attp texto* — texto vira figurinha\n' +
-            '🟩 *"brat texto* e cores: bratbranco, bratrosa, bratpreto, bratvinho, bratazul, bratanimado\n' +
-            '🔄 *"toimg* · *"togif* · *"take nome* · *"qc*\n' +
-            '📸 *"redonda* · *"wasted* · *"preso* · *"rip* · *"procurado*\n' +
-            '🎞️ *"desfoque* · *"pixel* · *"inverter* · *"cinza* · *"sepia* · *"espelho* · *"triste* · *"brilho* · *"contraste*\n\n' +
+            '🎧 *"faudio* + vídeo ou link\nFigurinha com áudio de até 20s\n' +
+            '🖼️ *"f* + imagem, vídeo ou link\nFigurinha normal\n' +
+            '✍️ *"ttp texto* — texto vira figurinha\n' +
+            '🌈 *"attp texto* — texto animado colorido\n' +
+            '🟩 *"brat texto* — estilo brat verde\n' +
+            '🎨 *"bratbranco/rosa/preto/vinho/azul* — brat colorido\n' +
+            '🎬 *"bratanimado texto* — palavras aparecendo\n' +
+            '🔄 *"toimg* — figurinha vira imagem\n' +
+            '🎞️ *"togif* — figurinha animada vira GIF\n' +
+            '✏️ *"take nome* — renomeia a figurinha\n' +
+            '💬 *"qc* — mensagem vira figurinha de print\n' +
+            '⭕ *"redonda* — figurinha redonda\n' +
+            '💀 *"wasted* · ⛓️ *"preso* · 🪦 *"rip* · 🤠 *"procurado*\n' +
+            '🎞️ *"desfoque* · *"pixel* · *"inverter* · *"cinza*\n' +
+            '📷 *"sepia* · *"espelho* · *"triste* · *"brilho* · *"contraste*\n\n' +
             '👥 *GRUPO*\n' +
-            '👤 *"perfil* · 🏆 *"rank* · 🏅 *"podio* · 🎁 *"sorteio*\n' +
-            '💘 *"casal* · 📋 *"lista* · 🎂 *"niver* · 💤 *"afk*\n\n' +
+            '👤 *"perfil* — seu banner com nível e patente\n' +
+            '🏆 *"rank* — top 10 que mais mandam mensagem\n' +
+            '🏅 *"podio* — pódio de XP do mês\n' +
+            '🎁 *"sorteio* — sorteia uma pessoa do grupo\n' +
+            '💘 *"casal* — casal do dia\n' +
+            '📋 *"lista título* — lista de presença\n' +
+            '✅ *"vou* · ❌ *"naovou* · 🔒 *"fecharlista*\n' +
+            '🎂 *"niver dd/mm* — cadastra aniversário\n' +
+            '🎉 *"aniversarios* — aniversários do grupo\n' +
+            '💤 *"afk motivo* — avisa que você saiu\n\n' +
             '🎮 *JOGO*\n' +
-            '🛒 *"loja* · *"comprar* · 🎯 *"missoes* · 🎁 *"pegar*\n' +
-            '⚔️ *"duelo* · 🪙 *"apostar* · 🦹 *"roubar*\n' +
-            '💍 *"casar* · 💔 *"divorciar* · ✅ *"aceitar* · ❌ *"recusar*\n' +
-            '🪢 *"forca* · 🔤 *"anagrama* · ❌ *"velha @pessoa*\n' +
-            '✂️ *"ppt* · 🏳️ *"bandeira* · 🧮 *"matematica* · ✏️ *"adedonha*\n' +
-            '🏆 *"rankjogos* · 🛑 *"parar*\n\n' +
+            '🛒 *"loja* — vitrine de itens\n' +
+            '💰 *"comprar número* — compra da loja\n' +
+            '🎯 *"missoes* — missão diária\n' +
+            '🎁 *"pegar* — pega a caixa surpresa\n' +
+            '⚔️ *"duelo @pessoa valor* — duelo por moedas\n' +
+            '🪙 *"apostar @pessoa valor* — cara ou coroa\n' +
+            '🦹 *"roubar @pessoa* — tenta roubar moedas\n' +
+            '💍 *"casar @pessoa* · 💔 *"divorciar*\n' +
+            '✅ *"aceitar* · ❌ *"recusar*\n' +
+            '🪢 *"forca* — jogo da forca\n' +
+            '🔤 *"anagrama* — desembaralhe a palavra\n' +
+            '❌ *"velha @pessoa* — jogo da velha\n' +
+            '✂️ *"ppt pedra/papel/tesoura* — contra o bot\n' +
+            '🏳️ *"bandeira* — adivinhe o país\n' +
+            '🧮 *"matematica* — conta rápida\n' +
+            '✏️ *"adedonha* — letra e temas\n' +
+            '🏆 *"rankjogos* — ranking dos jogos\n' +
+            '🛑 *"parar* — encerra o jogo\n\n' +
             '🎲 *DIVERSÃO*\n' +
-            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta* · 🧠 *"quiz*\n' +
-            '💘 *"ship* · 🤐 *"verdade* · 🔥 *"desafio*\n' +
-            '😂 *"piada* · 😏 *"cantada* · 💡 *"conselho* · 🤯 *"fato*\n' +
-            '🤔 *"charada* · 🍻 *"eununca* · 🍾 *"vod*\n' +
-            '🎱 *"pergunta* · 🎲 *"chance* · 🤔 *"escolher* · 🔢 *"numero*\n' +
-            '📏 *"medidores* · 💞 *"interacoes* · 🎁 *"amigosecreto*\n' +
-            '🖤 *"frase* · 🍀 *"sorte* · 📊 *"enquete*\n\n' +
+            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta*\n' +
+            '🧠 *"quiz* — pergunta valendo moedas\n' +
+            '💘 *"ship @pessoa @pessoa* — compatibilidade\n' +
+            '🤐 *"verdade* · 🔥 *"desafio*\n' +
+            '😂 *"piada* — piada ruim\n' +
+            '😏 *"cantada @pessoa* — cantada\n' +
+            '💡 *"conselho* — conselho do dia\n' +
+            '🤯 *"fato* — fato curioso\n' +
+            '🤔 *"charada* — charada com resposta\n' +
+            '🍻 *"eununca* — eu nunca\n' +
+            '🍾 *"vod* — gira a garrafa\n' +
+            '🎱 *"pergunta texto* — bola 8 responde\n' +
+            '🎲 *"chance texto* — chance de algo\n' +
+            '🤔 *"escolher a, b, c* — o bot escolhe\n' +
+            '🔢 *"numero 1 100* — número aleatório\n' +
+            '📏 *"medidores* — lista os medidores\n' +
+            '💞 *"interacoes* — beijar, abraçar e mais\n' +
+            '🎁 *"amigosecreto* — amigo secreto do grupo\n' +
+            '🖤 *"frase* — frase forte do dia\n' +
+            '🍀 *"sorte* — sua sorte de hoje\n' +
+            '📊 *"enquete pergunta | opção | opção*\n\n' +
             '🧰 *UTILIDADE*\n' +
-            '⬇️ *"baixar link* · 🎵 *"play nome* · 🎬 *"playvideo*\n' +
-            '🌤️ *"clima* · 🧐 *"analisar* · 🌐 *"traduzir*\n' +
-            '🎵 *"letra* · 🎙️ *"efeito* · 🔊 *"falar* · 🎧 *"tomp3*\n' +
-            '💱 *"moedas* · *"converter* · 📍 *"cep* · 📞 *"ddd*\n' +
-            '📅 *"feriados* · 📚 *"wiki* · 🔗 *"encurtar* · 🧮 *"calc*\n' +
-            '♈ *"signo* · ✨ *"fazernick* · 🔗 *"link* · 📝 *"notas*\n' +
-            '⏰ *"lembrete* · *"lembretes*\n' +
+            '⬇️ *"baixar link* — baixa vídeo\n' +
+            '🎵 *"play nome* — música em áudio\n' +
+            '🎬 *"playvideo nome* — vídeo\n' +
+            '🔎 *"ytsearch nome* — busca no YouTube\n' +
+            '🌤️ *"clima cidade* — clima agora\n' +
+            '🧐 *"analisar* + foto — a IA é sincera\n' +
+            '🌐 *"traduzir texto* — traduz\n' +
+            '🎵 *"letra Artista - Música*\n' +
+            '🎙️ *"efeito fina/grossa/robo/eco* marcando áudio\n' +
+            '🔊 *"falar texto* — texto vira voz\n' +
+            '🎧 *"tomp3* — vídeo marcado vira áudio\n' +
+            '💱 *"moedas* — dólar, euro e bitcoin\n' +
+            '💲 *"converter 100 usd brl*\n' +
+            '📍 *"cep 01001000* — endereço do CEP\n' +
+            '📞 *"ddd 42* — cidades do DDD\n' +
+            '📅 *"feriados* — próximos feriados\n' +
+            '📚 *"wiki termo* — resumo da Wikipédia\n' +
+            '🔗 *"encurtar link* — encurta link\n' +
+            '🧮 *"calc conta* — calculadora\n' +
+            '♈ *"signo dd/mm* — qual o signo\n' +
+            '✨ *"fazernick texto* — nome estilizado\n' +
+            '🔗 *"link* — link de convite do grupo\n' +
+            '📝 *"notas* · *"anotar texto* · *"rmnota nº*\n' +
+            '⏰ *"lembrete 30min texto* — te lembra\n' +
+            '📋 *"lembretes* · *"cancelarlembrete nº*\n' +
             '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
