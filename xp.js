@@ -75,7 +75,7 @@ export async function bannerPerfil({ nome, xp, level, posicao, mensagens, streak
       anel += `<line x1="${160 + Math.cos(a) * 128}" y1="${215 + Math.sin(a) * 128}" x2="${160 + Math.cos(a) * 146}" y2="${215 + Math.sin(a) * 146}" stroke="${p.destaque}" stroke-width="4" opacity="0.85" filter="url(#glow)"/>`;
     }
   }
-  const coroa = g >= 4 ? `<text x="160" y="66" font-size="52" text-anchor="middle">👑</text>` : '';
+  const coroa = g >= 4 ? `<polygon points="118,78 118,38 140,58 160,28 180,58 202,38 202,78" fill="url(#metal)" filter="url(#glow)"/><rect x="118" y="82" width="84" height="11" rx="5" fill="url(#metal)"/>` : '';
 
   const foto = fotoBase64
     ? `<clipPath id="foto"><circle cx="160" cy="215" r="100"/></clipPath>
