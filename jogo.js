@@ -112,7 +112,16 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     vitrines.set(chave, enviada.key);
     // Registrado no banco: apaga em 5 minutos mesmo se o servidor reiniciar
     await xpCol.updateOne({ groupJid: jid, userJid },
-      { $set: { lojaKey: enviada.key, lojaEm: Date.now() } }, { upsert: true }).catch(() => {});
+      { $set: { lojaKey: enviada.key, lojaEm: Date.now() } }, { upsert: true })
+      .then(() => console.log('loja registrada pra apagar:', jid))
+      .catch((e) => console.error('loja registro:', e.message));
+    // Reserva: apaga em 5 minutos mesmo sem a varredura
+    setTimeout(async () => {
+      vitrines.delete(chave);
+      await sock.sendMessage(jid, { delete: enviada.key })
+        .then(() => console.log('foto da loja apagada (reserva)'))
+        .catch((e) => console.error('apagar loja:', e.message));
+    }, 5 * 60 * 1000);
     return true;
   }
 

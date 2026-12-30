@@ -274,6 +274,7 @@ async function start() {
           await xpCol.updateOne({ _id: v._id }, { $unset: { bannerKey: '', bannerEm: '' } }).catch(() => {});
         }
         const lojasVelhas = await xpCol.find({ lojaEm: { $lt: Date.now() - 5 * 60000 } }).toArray().catch(() => []);
+        if (lojasVelhas.length) console.log('lojas pra apagar:', lojasVelhas.length);
         for (const v of lojasVelhas) {
           await sock.sendMessage(v.groupJid, { delete: v.lojaKey }).catch(() => {});
           await xpCol.updateOne({ _id: v._id }, { $unset: { lojaKey: '', lojaEm: '' } }).catch(() => {});
