@@ -351,6 +351,35 @@ async function start() {
           continue;
         }
 
+        // #f + link de vídeo ou foto: figurinha normal sem áudio
+        const fLink = rawText.match(/^#f\s+(https?:\/\/\S+)/i);
+        if (fLink) {
+          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
+          enqueueSticker(sock, jid, msg, async () => {
+            const url = fLink[1];
+            const isImage = /\.(jpe?g|png|webp)(\?|$)/i.test(url);
+            const input = path.join(TMP, `${Date.now()}-flink.${isImage ? 'jpg' : 'mp4'}`);
+            try {
+              if (isImage) {
+                const r = await fetch(url);
+                if (!r.ok) throw new Error('download imagem');
+                await fs.writeFile(input, Buffer.from(await r.arrayBuffer()));
+              } else {
+                await execFileP('yt-dlp', ['-f', 'mp4/best', '--no-playlist', '--max-filesize', '50M', '-o', input, url], { timeout: 120000 });
+              }
+            } catch (e) {
+              console.error('#f link:', e.message);
+              await sock.sendMessage(jid, { text: 'Não consegui baixar desse link. Manda a foto ou vídeo direto que eu faço.' }, { quoted: msg });
+              return;
+            }
+            const out = input.replace(/\.(mp4|jpg)$/, '.webp');
+            await mediaToSticker(input, out, !isImage);
+            await sock.sendMessage(jid, { sticker: await fs.readFile(out) }, { quoted: msg });
+            await fs.rm(input, { force: true }); await fs.rm(out, { force: true });
+          });
+          continue;
+        }
+
         // Comando errado ou incompleto: corrige rindo da pessoa
         if (text.startsWith('#faudio') && !linkMatch) {
           const quotedCheck = quotedMedia(msg);
