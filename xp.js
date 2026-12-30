@@ -158,3 +158,53 @@ export async function podioXp(top) {
   </svg>`;
   return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
 }
+
+export async function podioTemporada(top3, mesNome, mesAtualNome, fotos) {
+  // top3: [1º, 2º, 3º]; fotos: base64 ou null na mesma ordem
+  const posicoes = [
+    { x: 500, yFoto: 330, r: 120, cor: '#ffc93c', rotulo: '1º' },
+    { x: 240, yFoto: 430, r: 95, cor: '#cfd8dc', rotulo: '2º' },
+    { x: 760, yFoto: 430, r: 95, cor: '#ff9e57', rotulo: '3º' },
+  ];
+  let defs = '', corpo = '';
+  top3.forEach((d, i) => {
+    if (!d) return;
+    const p = posicoes[i];
+    const nome = String(d.name || 'Sem nome').replace(/[<>&"]/g, '').slice(0, 20);
+    const level = nivelDe(d.xp || 0);
+    const pat = patenteDe(level);
+    if (fotos[i]) {
+      defs += `<clipPath id="foto${i}"><circle cx="${p.x}" cy="${p.yFoto}" r="${p.r}"/></clipPath>`;
+      corpo += `<image href="data:image/jpeg;base64,${fotos[i]}" x="${p.x - p.r}" y="${p.yFoto - p.r}" width="${p.r * 2}" height="${p.r * 2}" clip-path="url(#foto${i})" preserveAspectRatio="xMidYMid slice"/>`;
+    } else {
+      corpo += `<circle cx="${p.x}" cy="${p.yFoto}" r="${p.r}" fill="#2a1b4a"/><text x="${p.x}" y="${p.yFoto + p.r * 0.35}" font-size="${p.r}" font-family="sans-serif" font-weight="bold" fill="${p.cor}" text-anchor="middle">${nome.charAt(0).toUpperCase()}</text>`;
+    }
+    corpo += `<circle cx="${p.x}" cy="${p.yFoto}" r="${p.r}" fill="none" stroke="${p.cor}" stroke-width="7" filter="url(#glow)"/>`;
+    if (i === 0) {
+      corpo += `<polygon points="${p.x - 62},${p.yFoto - p.r - 6} ${p.x - 62},${p.yFoto - p.r - 62} ${p.x - 22},${p.yFoto - p.r - 28} ${p.x},${p.yFoto - p.r - 80} ${p.x + 22},${p.yFoto - p.r - 28} ${p.x + 62},${p.yFoto - p.r - 62} ${p.x + 62},${p.yFoto - p.r - 6}" fill="url(#ouro)" filter="url(#glow)"/>
+      <rect x="${p.x - 62}" y="${p.yFoto - p.r}" width="124" height="16" rx="8" fill="url(#ouro)"/>`;
+    }
+    const yNome = p.yFoto + p.r + 52;
+    corpo += `
+    <text x="${p.x}" y="${yNome}" font-size="36" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">${p.rotulo} ${nome}</text>
+    <text x="${p.x}" y="${yNome + 42}" font-size="28" font-family="sans-serif" fill="${p.cor}" text-anchor="middle">${d.xpMes || 0} XP no mês</text>
+    <text x="${p.x}" y="${yNome + 80}" font-size="25" font-family="sans-serif" fill="${pat.cor}" text-anchor="middle">${pat.nome} · Nível ${level}</text>
+    <text x="${p.x}" y="${yNome + 114}" font-size="25" font-family="sans-serif" fill="#c9c9da" text-anchor="middle">${d.mensagens || 0} mensagens</text>`;
+  });
+  const svg = `<svg width="1000" height="1000" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241040"/><stop offset="1" stop-color="#0a0616"/></linearGradient>
+  <linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe082"/><stop offset="1" stop-color="#ffb300"/></linearGradient>
+  <radialGradient id="halo" cx="0.5" cy="0.3" r="0.55"><stop offset="0" stop-color="#ffc93c" stop-opacity="0.35"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient>
+  <pattern id="tex" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="26" stroke="#ffffff" stroke-width="1" opacity="0.05"/></pattern>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  ${defs}</defs>
+  <rect width="1000" height="1000" fill="url(#bg)"/><rect width="1000" height="1000" fill="url(#tex)"/><rect width="1000" height="1000" fill="url(#halo)"/>
+  <rect x="30" y="30" width="940" height="940" rx="28" fill="none" stroke="#ffc93c" stroke-width="4"/>
+  <text x="500" y="105" font-size="54" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">REI DE ${mesNome.toUpperCase()}</text>
+  <text x="500" y="150" font-size="28" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Pódio da temporada</text>
+  ${corpo}
+  <text x="500" y="905" font-size="30" font-family="sans-serif" font-style="italic" fill="#e8e8f5" text-anchor="middle">Quem vai ser o grande desocupado desse mês de ${mesAtualNome}?</text>
+  <text x="500" y="945" font-size="22" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
+  </svg>`;
+  return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
+}
