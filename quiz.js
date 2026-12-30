@@ -57,7 +57,7 @@ const ativos = new Map(); // grupo -> { respostas, premio, expira }
 export async function handleQuiz(sock, msg, jid, rawText, xpCol, userJid) {
   const text = rawText.trim().toLowerCase();
 
-  if (text === '#quiz') {
+  if (text === '/quiz') {
     if (!jid.endsWith('@g.us')) {
       await sock.sendMessage(jid, { text: 'Quiz só funciona em grupo 😂' }, { quoted: msg });
       return true;
@@ -106,7 +106,7 @@ export async function handleQuiz(sock, msg, jid, rawText, xpCol, userJid) {
 
   // Resposta a um quiz ativo
   const quiz = ativos.get(jid);
-  if (quiz && jid.endsWith('@g.us') && !text.startsWith('#')) {
+  if (quiz && jid.endsWith('@g.us') && !text.startsWith('/')) {
     const normaliza = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!?,]/g, '').trim();
     const limpo = normaliza(text);
     const acertou = quiz.respostas.some((r) => {

@@ -36,7 +36,7 @@ async function soltaCaixa(sock, groupJid) {
   barraCaixa.set(groupJid, 0);
   ultimaCaixa.set(groupJid, Date.now());
   await sock.sendMessage(groupJid, {
-    text: `🎁 *CAIXA SURPRESA!* Quem mandar *#pegar* primeiro leva ${premio} moedas!`,
+    text: `🎁 *CAIXA SURPRESA!* Quem mandar */pegar* primeiro leva ${premio} moedas!`,
   }).catch(() => {});
   setTimeout(() => {
     if (caixas.delete(groupJid)) ultimaCaixaEstado.set(groupJid, { estado: 'expirada', premio });
@@ -99,7 +99,7 @@ async function vitrineLoja(moedas) {
   <rect width="1000" height="880" fill="url(#bg)"/><rect width="1000" height="880" fill="url(#tex)"/><rect width="1000" height="880" fill="url(#halo)"/>
   <rect x="30" y="30" width="940" height="820" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
   <text x="500" y="92" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">LOJA DN</text>
-  <text x="500" y="142" font-size="31" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas · compre com #comprar + número</text>
+  <text x="500" y="142" font-size="31" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas · compre com /comprar + número</text>
   ${linhas}
   <text x="500" y="842" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
   </svg>`;
@@ -118,10 +118,10 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
   const doc = () => xpCol.findOne({ groupJid: jid, userJid });
   const send = (t) => sock.sendMessage(jid, { text: t }, { quoted: msg });
 
-  if (text === '#loja') {
+  if (text === '/loja') {
     const d = await doc();
     const img = await vitrineLoja(d?.moedas || 0);
-    const enviada = await sock.sendMessage(jid, { image: img, caption: 'Compre com #comprar 1, 2, 3 ou 4. Título: #comprar 1 Seu Título' }, { quoted: msg });
+    const enviada = await sock.sendMessage(jid, { image: img, caption: 'Compre com /comprar 1, 2, 3 ou 4. Título: /comprar 1 Seu Título' }, { quoted: msg });
     const chave = `${jid}:${userJid}`;
     const anterior = vitrines.get(chave);
     if (anterior) await sock.sendMessage(jid, { delete: anterior }).catch(() => {});
@@ -141,7 +141,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     return true;
   }
 
-  if (text.startsWith('#comprar')) {
+  if (text.startsWith('/comprar')) {
     const chaveVitrine = `${jid}:${userJid}`;
     const fotoLoja = vitrines.get(chaveVitrine);
     if (fotoLoja) {
@@ -150,38 +150,38 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     }
     const d = await doc();
     const moedas = d?.moedas || 0;
-    if (text.startsWith('#comprar titulo') || text.startsWith('#comprar 1')) {
-      const titulo = rawText.replace(/^#comprar (titulo|1)\s*/i, '').trim().slice(0, 30);
-      if (!titulo) { await send('Manda assim: #comprar titulo Rei da Resenha'); return true; }
+    if (text.startsWith('/comprar titulo') || text.startsWith('/comprar 1')) {
+      const titulo = rawText.replace(/^\/comprar (titulo|1)\s*/i, '').trim().slice(0, 30);
+      if (!titulo) { await send('Manda assim: /comprar titulo Rei da Resenha'); return true; }
       if (moedas < 500) { await send(`Kkkkk pobre. Título custa 500, você tem ${moedas} 🪙`); return true; }
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: -500 }, $set: { titulo } }, { upsert: true });
-      await send(`👑 Título comprado: *${titulo}*. Aparece no seu #perfil.`);
+      await send(`👑 Título comprado: *${titulo}*. Aparece no seu /perfil.`);
       return true;
     }
-    if (text === '#comprar caixa' || text === '#comprar 2') {
+    if (text === '/comprar caixa' || text === '/comprar 2') {
       if (moedas < 100) { await send(`Caixa custa 100, você tem ${moedas} 🪙`); return true; }
       const premio = 10 + Math.floor(Math.random() * 491);
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: premio - 100 } }, { upsert: true });
       await send(premio >= 100 ? `🎁 Abriu a caixa e veio *${premio} moedas*! Lucrou ${premio - 100} 🤑` : `🎁 Veio só ${premio} moedas... perdeu ${100 - premio}. Casa sempre vence 😂`);
       return true;
     }
-    if (text === '#comprar xp' || text === '#comprar 3') {
+    if (text === '/comprar xp' || text === '/comprar 3') {
       if (moedas < 200) { await send(`XP custa 200, você tem ${moedas} 🪙`); return true; }
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: -200, xp: 100 } }, { upsert: true });
       await send('⬆️ +100 XP comprado!');
       return true;
     }
-    if (text === '#comprar 4' || text === '#comprar escudo') {
+    if (text === '/comprar 4' || text === '/comprar escudo') {
       if (moedas < 300) { await send(`Escudo custa 300, você tem ${moedas} 🪙`); return true; }
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: -300 }, $set: { escudoAte: Date.now() + 24 * 3600000 } }, { upsert: true });
       await send('🛡️ Escudo ativado por 24 horas. Ninguém rouba suas moedas.');
       return true;
     }
-    await send('Item não existe. Manda #loja e escolhe direito 😂');
+    await send('Item não existe. Manda /loja e escolhe direito 😂');
     return true;
   }
 
-  if (text === '#missoes' || text === '#missões') {
+  if (text === '/missoes' || text === '/missões') {
     const d = await doc();
     const hoje = new Date().toDateString();
     const msgsHoje = d?.missaoDia === hoje ? d.missaoMsgs || 0 : 0;
@@ -193,7 +193,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     return true;
   }
 
-  if (text === '#pegar') {
+  if (text === '/pegar') {
     const caixa = caixas.get(jid);
     if (!caixa) {
       const ultima = ultimaCaixaEstado.get(jid);
@@ -209,53 +209,53 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     return true;
   }
 
-  if (text.startsWith('#duelo')) {
+  if (text.startsWith('/duelo')) {
     const alvo = mencionado(msg);
     const valor = parseInt((rawText.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10) || 50;
-    if (!alvo) { await send('Manda assim: #duelo @pessoa 100'); return true; }
+    if (!alvo) { await send('Manda assim: /duelo @pessoa 100'); return true; }
     if (alvo === userJid) { await send('Duelar consigo mesmo? Procura ajuda 😂'); return true; }
     const d = await doc();
     if ((d?.moedas || 0) < valor) { await send(`Você só tem ${d?.moedas || 0} moedas, não cobre a aposta de ${valor} 😂`); return true; }
     pendentes.set(`${jid}:${alvo}`, { tipo: 'duelo', de: userJid, valor, nomeDe: nome });
     expiraPendente(sock, jid, alvo, 'duelo');
     await sock.sendMessage(jid, {
-      text: `⚔️ *${nome}* desafiou @${alvo.split('@')[0]} pra um duelo valendo ${valor} moedas! Manda *#aceitar* pra lutar ou *#recusar* pra correr.`,
+      text: `⚔️ *${nome}* desafiou @${alvo.split('@')[0]} pra um duelo valendo ${valor} moedas! Manda */aceitar* pra lutar ou */recusar* pra correr.`,
       mentions: [alvo],
     });
     return true;
   }
 
-  if (text.startsWith('#apostar')) {
+  if (text.startsWith('/apostar')) {
     const alvo = mencionado(msg);
     const valor = parseInt((rawText.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10) || 50;
-    if (!alvo) { await send('Manda assim: #apostar @pessoa 100'); return true; }
+    if (!alvo) { await send('Manda assim: /apostar @pessoa 100'); return true; }
     if (alvo === userJid) { await send('Apostar contra si mesmo? Você ganha e perde ao mesmo tempo 😂'); return true; }
     const d = await doc();
     if ((d?.moedas || 0) < valor) { await send(`Você só tem ${d?.moedas || 0} moedas, não cobre a aposta de ${valor} 😂`); return true; }
     pendentes.set(`${jid}:${alvo}`, { tipo: 'aposta', de: userJid, valor, nomeDe: nome });
     expiraPendente(sock, jid, alvo, 'aposta');
     await sock.sendMessage(jid, {
-      text: `🪙 *${nome}* chamou @${alvo.split('@')[0]} pra apostar ${valor} moedas no cara ou coroa! Manda *#aceitar* pra apostar ou *#recusar* pra correr.`,
+      text: `🪙 *${nome}* chamou @${alvo.split('@')[0]} pra apostar ${valor} moedas no cara ou coroa! Manda */aceitar* pra apostar ou */recusar* pra correr.`,
       mentions: [alvo],
     });
     return true;
   }
 
-  if (text.startsWith('#casar')) {
+  if (text.startsWith('/casar')) {
     const alvo = mencionado(msg);
-    if (!alvo) { await send('Manda assim: #casar @pessoa'); return true; }
+    if (!alvo) { await send('Manda assim: /casar @pessoa'); return true; }
     const d = await doc();
-    if (d?.casadoCom) { await send('Kkkkk já é casado, quer trair? #divorciar primeiro 😂'); return true; }
+    if (d?.casadoCom) { await send('Kkkkk já é casado, quer trair? /divorciar primeiro 😂'); return true; }
     pendentes.set(`${jid}:${alvo}`, { tipo: 'casamento', de: userJid, nomeDe: nome });
     expiraPendente(sock, jid, alvo, 'casamento');
     await sock.sendMessage(jid, {
-      text: `💍 *${nome}* pediu @${alvo.split('@')[0]} em casamento! Manda *#aceitar* ou *#recusar*.`,
+      text: `💍 *${nome}* pediu @${alvo.split('@')[0]} em casamento! Manda */aceitar* ou */recusar*.`,
       mentions: [alvo],
     });
     return true;
   }
 
-  if (text === '#divorciar') {
+  if (text === '/divorciar') {
     const d = await doc();
     if (!d?.casadoCom) { await send('Divorciar de quem? Você é solteiro 😂'); return true; }
     await xpCol.updateOne({ groupJid: jid, userJid }, { $unset: { casadoCom: '' } });
@@ -264,18 +264,18 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     return true;
   }
 
-  if (text === '#aceitar' || text === '#recusar') {
+  if (text === '/aceitar' || text === '/recusar') {
     const p = pendentes.get(`${jid}:${userJid}`);
     if (!p) { await send('Aceitar o quê? Ninguém te chamou pra nada 😂'); return true; }
     pendentes.delete(`${jid}:${userJid}`);
-    if (text === '#recusar') {
+    if (text === '/recusar') {
       await send(p.tipo === 'duelo' ? `🐔 *${nome}* correu do duelo. Vergonha.` : p.tipo === 'aposta' ? `🐔 *${nome}* correu da aposta. Medo de perder, né.` : `💔 *${nome}* recusou o pedido. F no chat.`);
       return true;
     }
     if (p.tipo === 'casamento') {
       await xpCol.updateOne({ groupJid: jid, userJid }, { $set: { casadoCom: p.de } }, { upsert: true });
       await xpCol.updateOne({ groupJid: jid, userJid: p.de }, { $set: { casadoCom: userJid } }, { upsert: true });
-      await send(`💒 *${p.nomeDe}* e *${nome}* estão casados! Que dure até o próximo #divorciar 🎉`);
+      await send(`💒 *${p.nomeDe}* e *${nome}* estão casados! Que dure até o próximo /divorciar 🎉`);
       return true;
     }
     if (p.tipo === 'aposta') {
@@ -314,9 +314,9 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     return true;
   }
 
-  if (text.startsWith('#roubar')) {
+  if (text.startsWith('/roubar')) {
     const alvo = mencionado(msg);
-    if (!alvo) { await send('Manda assim: #roubar @pessoa'); return true; }
+    if (!alvo) { await send('Manda assim: /roubar @pessoa'); return true; }
     const key = `${jid}:${userJid}`;
     if (Date.now() - (roubos.get(key) || 0) < 3600000) { await send('Calma, ladrão. Só pode roubar 1 vez por hora.'); return true; }
     roubos.set(key, Date.now());
