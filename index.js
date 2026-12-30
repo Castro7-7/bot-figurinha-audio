@@ -341,6 +341,24 @@ async function start() {
           continue;
         }
 
+        // Comando errado ou incompleto: corrige rindo da pessoa
+        if (text.startsWith('#faudio') && !linkMatch) {
+          const quotedCheck = quotedMedia(msg);
+          if (!quotedCheck?.message?.videoMessage) {
+            await sock.sendMessage(jid, { text: 'Kkkkkk gênio. O #faudio não é pra escrever "+ vídeo", é pra mandar JUNTO do vídeo, na legenda dele. Ou marca um vídeo já enviado e escreve #faudio, ou manda #faudio + link do TikTok. Tenta de novo, vai 😂' }, { quoted: msg });
+            continue;
+          }
+        }
+        if (text === '#f' && !quotedMedia(msg)) {
+          await sock.sendMessage(jid, { text: 'Kkkkk mandou #f pro nada. Manda a imagem ou vídeo com #f na legenda, ou marca a mídia e escreve #f 😂' }, { quoted: msg });
+          continue;
+        }
+        if (text.startsWith('#') && !['#menu', '#rank', '#dado', '#moeda', '#roleta', '#sorteio'].includes(text)
+            && !text.startsWith('#faudio') && text !== '#f') {
+          await sock.sendMessage(jid, { text: `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂` }, { quoted: msg });
+          continue;
+        }
+
         const quoted = quotedMedia(msg);
         const faudioMsg = (m.videoMessage && caption.startsWith(PREFIXO)) ? msg
           : (text.startsWith(PREFIXO) && quoted?.message?.videoMessage) ? quoted : null;
