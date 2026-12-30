@@ -51,7 +51,7 @@ function quotedMedia(msg) {
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
 async function askAI(question) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return null;
+  if (!key) return 'SEM_CHAVE';
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
     {
@@ -64,7 +64,7 @@ async function askAI(question) {
     },
   );
   const data = await res.json();
-  if (!res.ok) console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300));
+  if (!res.ok) { console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300)); return `ERRO_${res.status}`; }
   return data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null;
 }
 
@@ -205,8 +205,11 @@ async function start() {
           const question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
           const answer = await askAI(question).catch(() => null);
+          const fallback = answer === 'SEM_CHAVE'
+            ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
+            : `Minha IA deu erro (${answer || 'sem resposta'}). Avisa o dono do bot. ☣️`;
           await sock.sendMessage(jid, {
-            text: answer || 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️',
+            text: (answer && !answer.startsWith('ERRO_') && answer !== 'SEM_CHAVE') ? answer : fallback,
           }, { quoted: msg });
           continue;
         }
