@@ -129,14 +129,22 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
 
 // Imagem ou vídeo curto -> figurinha WebP 512x512 (sem áudio).
 export async function mediaToSticker(inputPath, outPath, isVideo) {
-  const args = ['-y', '-i', inputPath];
-  if (isVideo) args.push('-t', '6');
-  args.push(
-    '-vf', 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=15',
-    '-c:v', 'libwebp', '-lossless', '0', '-q:v', '80', '-loop', '0', '-an',
-    outPath,
-  );
-  await run('ffmpeg', args);
+  // Sempre abaixo de 1 MB, senão o WhatsApp não baixa a figurinha.
+  const attempts = isVideo
+    ? [[384, 12, 30], [384, 10, 24], [320, 8, 22], [256, 6, 20]]
+    : [[512, 1, 80], [512, 1, 50], [384, 1, 40]];
+  for (const [sizePx, fps, quality] of attempts) {
+    const args = ['-y', '-i', inputPath];
+    if (isVideo) args.push('-t', '6');
+    args.push(
+      '-vf', `scale=${sizePx}:${sizePx}:force_original_aspect_ratio=decrease,pad=${sizePx}:${sizePx}:(ow-iw)/2:(oh-ih)/2:color=0x00000000,fps=${fps}`,
+      '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an',
+      outPath,
+    );
+    await run('ffmpeg', args);
+    const { size } = await fs.stat(outPath);
+    if (size < 950 * 1024) break;
+  }
   await addStickerMetadata(outPath);
   return outPath;
 }
