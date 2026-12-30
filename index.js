@@ -225,10 +225,10 @@ async function countMessage(groupJid, userJid, name) {
 
 async function topRank(groupJid) {
   if (countsCol) {
-    return countsCol.find({ group: groupJid }).sort({ count: -1 }).limit(5).toArray();
+    return countsCol.find({ group: groupJid }).sort({ count: -1 }).limit(10).toArray();
   }
   return [...memCounts.values()].filter((c) => c.group === groupJid)
-    .sort((a, b) => b.count - a.count).slice(0, 5);
+    .sort((a, b) => b.count - a.count).slice(0, 10);
 }
 
 async function start() {
@@ -672,7 +672,7 @@ async function start() {
             '🖼️ *@f* + imagem, vídeo ou link\nFigurinha normal\n\n' +
             '👥 *GRUPO*\n' +
             '👤 *@perfil*\nSeu banner com nível, patente e XP\n' +
-            '🏆 *@rank*\nTop 5 que mais mandam mensagem\n' +
+            '🏆 *@rank*\nTop 10 que mais mandam mensagem\n' +
             '🎁 *@sorteio*\nSorteia uma pessoa do grupo\n\n' +
             '🛡️ *ADMINISTRAÇÃO* _(só com liberação do dono)_\n' +
             '📢 *@todos* marca todo mundo\n' +
@@ -702,9 +702,12 @@ async function start() {
             await sock.sendMessage(jid, { text: 'Ainda não contei nenhuma mensagem nesse grupo. Conversem aí que o rank aparece.' });
             continue;
           }
-          const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
-          const lines = top.map((c, i) => `${medals[i]} ${c.name} — ${c.count} mensagens`);
-          await sock.sendMessage(jid, { text: '🏆 *Rank do grupo* 🏆\n\n' + lines.join('\n') + '\n\n_Feito por DN Castro Lab ☣️_' });
+          const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+          const lines = top.map((c, i) => `${medals[i]} @${c.userJid.split('@')[0]} — ${c.count} mensagens`);
+          await sock.sendMessage(jid, {
+            text: '🏆 *Rank do grupo* 🏆\n\n' + lines.join('\n') + '\n\n_Feito por DN Castro Lab ☣️_',
+            mentions: top.map((c) => c.userJid),
+          });
           continue;
         }
 
