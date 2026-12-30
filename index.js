@@ -17,6 +17,7 @@ import { handleZueiraFig } from './zueira-fig.js';
 import { handleZueiraBrinc } from './zueira-brinc.js';
 import { handleZueiraJogos } from './zueira-jogos.js';
 import { handleZueiraUtil, avisoAfk } from './zueira-util.js';
+import { handleZueiraAdm, moderacao, boasVindas, iniciaAgendas } from './zueira-adm.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -272,6 +273,8 @@ async function start() {
   }
 
   sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('group-participants.update', (update) => boasVindas(sock, update, { settingsOf }).catch(() => {}));
+  iniciaAgendas(() => sock);
   sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
     if (qr) {
       console.log('Escaneie o QR code com o WhatsApp do número do bot:');
@@ -354,6 +357,9 @@ async function start() {
 
         avisoAfk(sock, msg, jid);
         if (await handleZueiraUtil(sock, msg, jid, rawTextGlobal, { isGroup, saveMedia, quotedMedia, tmp: TMP, enqueueSticker }).catch(() => false)) continue;
+
+        if (isGroup && await moderacao(sock, msg, jid, rawTextGlobal, { settingsOf, isOwner }).catch(() => false)) continue;
+        if (await handleZueiraAdm(sock, msg, jid, rawTextGlobal, (m.imageMessage?.caption || '').trim(), { settingsOf, isOwner, isGroup, saveMedia }).catch(() => false)) continue;
 
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
@@ -920,10 +926,18 @@ async function start() {
           await sock.sendMessage(jid, { text:
             '🛡️ *MENU DE ADMINISTRAÇÃO*\n' +
             '_Só funciona com liberação do dono no grupo_\n\n' +
-            '📢 *"todos* — marca todo mundo\n' +
-            '🔒 *"fechar* — só admins mandam mensagem\n' +
-            '🔓 *"abrir* — libera o grupo\n' +
-            '🔗 *"antilink on/off* — apaga link de quem não é admin\n\n' +
+            '📢 *"todos* / *"marcar texto* — marca todo mundo\n' +
+            '🔒 *"fechar* · 🔓 *"abrir*\n' +
+            '🚫 *"ban @pessoa* · 👑 *"promover* · *"rebaixar*\n' +
+            '⚠️ *"adv @pessoa* · *"advs* · *"maxadv n*\n' +
+            '🔇 *"mute @pessoa* · *"desmute* · *"mutados*\n' +
+            '🔗 *"antilink on/off* · 🛡️ *"antipalavra* · *"addpalavra*\n' +
+            '🌊 *"antiflood* · 🌍 *"antifake*\n' +
+            '👋 *"bemvindo on/off* · *"saida on/off*\n' +
+            '📜 *"regras* · *"setregras texto*\n' +
+            '⏰ *"agendar 08:00 texto* · *"agendas*\n' +
+            '✏️ *"nomegp* · *"descgp* · *"fotogp* · *"resetlink*\n' +
+            '👥 *"grupoinfo*\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
         }
