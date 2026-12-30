@@ -635,6 +635,55 @@ async function start() {
           continue;
         }
 
+
+        // "letra artista - música
+        if (text.startsWith('"letra')) {
+          const pedido = rawTextGlobal.replace(/^"letra\s*/i, '').trim();
+          const [artista, ...resto] = pedido.split('-').map((p) => p.trim());
+          const musica = resto.join('-').trim();
+          if (!artista || !musica) {
+            await sock.sendMessage(jid, { text: 'Manda assim: "letra Artista - Música' }, { quoted: msg });
+            continue;
+          }
+          try {
+            const r = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artista)}/${encodeURIComponent(musica)}`);
+            const dados = await r.json().catch(() => ({}));
+            if (!dados.lyrics) throw new Error('sem letra');
+            const letra = dados.lyrics.trim().slice(0, 3500);
+            await sock.sendMessage(jid, { text: `🎵 *${musica}* — ${artista}\n\n${letra}` }, { quoted: msg });
+          } catch {
+            await sock.sendMessage(jid, { text: `Não achei a letra de "${musica}" do ${artista}. Confere o nome e tenta de novo.` }, { quoted: msg });
+          }
+          continue;
+        }
+
+        // "sorte: número da sorte e previsão do dia
+        if (text === '"sorte') {
+          const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+          const chave = `${msg.key.participant || jid}:${hoje}`;
+          let hash = 0;
+          for (const ch of chave) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
+          const numero = hash % 100;
+          const previsoes = [
+            'Hoje alguém vai te dever um favor. Cobra.',
+            'Dia de não emprestar dinheiro pra ninguém.',
+            'Uma notícia boa chega antes do almoço.',
+            'Evita discutir hoje, você perde mesmo tendo razão.',
+            'Hoje seu carisma tá no talo. Aproveita.',
+            'Alguém tá falando de você. Bem, relaxa.',
+            'Dia perfeito pra começar o que você adia.',
+            'Cuidado com o celular hoje, ele quer cair.',
+            'Hoje o grupo vai te zoar. Aceita e zoa de volta.',
+            'Dinheiro inesperado a caminho. Pouco, mas vem.',
+            'Hoje você acerta o que sempre erra.',
+            'Não responde mensagem no impulso hoje.',
+          ];
+          await sock.sendMessage(jid, {
+            text: `🍀 *Sua sorte de hoje*\n\nNúmero da sorte: *${numero}*\n${previsoes[hash % previsoes.length]}`,
+          }, { quoted: msg });
+          continue;
+        }
+
         // "enquete pergunta | opção1 | opção2 ... votação por reação
         if (text.startsWith('"enquete')) {
           const partes = rawTextGlobal.replace(/^"enquete\s*/i, '').split('|').map((p) => p.trim()).filter(Boolean);
