@@ -32,58 +32,98 @@ function esc(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// Gera o banner do perfil (PNG). Visual evolui com a patente.
+// Gera o banner do perfil (PNG). Visual e anel da foto evoluem com a patente.
 export async function bannerPerfil({ nome, xp, level, posicao, mensagens, streak, fotoBase64 }) {
   const p = patenteDe(level);
+  const g = p.brilho;
   const xpAtual = xp - xpParaNivel(level);
   const xpProx = xpParaNivel(level + 1) - xpParaNivel(level);
   const pct = Math.min(100, Math.floor((xpAtual / xpProx) * 100));
-  const barraW = Math.floor(560 * pct / 100);
+  const barraW = Math.floor(590 * pct / 100);
 
-  // Partículas/brilhos conforme a patente
   let particulas = '';
-  for (let i = 0; i < p.brilho * 14; i++) {
-    const x = (i * 173) % 1000;
-    const y = (i * 97) % 420;
-    const r = 1.5 + (i % 3);
-    particulas += `<circle cx="${x}" cy="${y}" r="${r}" fill="${p.destaque}" opacity="${0.25 + (i % 4) * 0.15}"/>`;
+  for (let i = 0; i < 30 + g * 40; i++) {
+    const x = (i * 197) % 1000, y = (i * 149) % 420;
+    particulas += `<circle cx="${x}" cy="${y}" r="${0.8 + (i % 4) * 0.7}" fill="${i % 5 ? '#ffffff' : p.destaque}" opacity="${0.15 + (i % 6) * 0.13}"/>`;
   }
-  const anel = p.brilho >= 3
-    ? `<circle cx="150" cy="210" r="112" fill="none" stroke="${p.destaque}" stroke-width="3" opacity="0.5"/>`
-    : '';
-  const coroa = p.brilho >= 4
-    ? `<text x="150" y="78" font-size="44" text-anchor="middle">👑</text>`
-    : '';
+  let raios = '';
+  for (let i = 0; i < g * 3; i++) {
+    const a = i * 40;
+    raios += `<line x1="160" y1="215" x2="${160 + Math.cos(a) * 700}" y2="${215 + Math.sin(a) * 700}" stroke="${p.destaque}" stroke-width="26" opacity="0.05"/>`;
+  }
+
+  // Anel da foto conforme a patente
+  let anel = '';
+  if (g >= 1) anel += `<circle cx="160" cy="215" r="124" fill="none" stroke="${p.destaque}" stroke-width="2" opacity="0.55" stroke-dasharray="4 10" filter="url(#glow)"/>`;
+  if (g >= 2) anel += `<circle cx="160" cy="215" r="114" fill="none" stroke="${p.destaque}" stroke-width="2" opacity="0.7"/>`;
+  if (g >= 3) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      anel += `<circle cx="${160 + Math.cos(a) * 124}" cy="${215 + Math.sin(a) * 124}" r="5" fill="url(#metal)" filter="url(#glow)"/>`;
+    }
+  }
+  if (g >= 4) {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const x = 160 + Math.cos(a) * 104, y = 215 + Math.sin(a) * 104;
+      anel += `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" rx="3" fill="url(#metal)" transform="rotate(45 ${x} ${y})" filter="url(#glow)"/>`;
+    }
+  }
+  if (g >= 5) {
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      anel += `<line x1="${160 + Math.cos(a) * 128}" y1="${215 + Math.sin(a) * 128}" x2="${160 + Math.cos(a) * 146}" y2="${215 + Math.sin(a) * 146}" stroke="${p.destaque}" stroke-width="4" opacity="0.85" filter="url(#glow)"/>`;
+    }
+  }
+  const coroa = g >= 4 ? `<text x="160" y="66" font-size="52" text-anchor="middle">👑</text>` : '';
 
   const foto = fotoBase64
-    ? `<clipPath id="foto"><circle cx="150" cy="210" r="95"/></clipPath>
-       <image href="data:image/jpeg;base64,${fotoBase64}" x="55" y="115" width="190" height="190" clip-path="url(#foto)" preserveAspectRatio="xMidYMid slice"/>`
-    : `<circle cx="150" cy="210" r="95" fill="${p.destaque}" opacity="0.25"/>
-       <text x="150" y="245" font-size="90" font-family="sans-serif" font-weight="bold" fill="${p.destaque}" text-anchor="middle">${esc((nome || '?')[0].toUpperCase())}</text>`;
+    ? `<clipPath id="foto"><circle cx="160" cy="215" r="100"/></clipPath>
+       <image href="data:image/jpeg;base64,${fotoBase64}" x="60" y="115" width="200" height="200" clip-path="url(#foto)" preserveAspectRatio="xMidYMid slice"/>`
+    : `<circle cx="160" cy="215" r="100" fill="${p.destaque}" opacity="0.2"/>
+       <text x="160" y="256" font-size="102" font-family="sans-serif" font-weight="bold" fill="url(#metal)" text-anchor="middle" filter="url(#glow)">${esc((nome || '?')[0].toUpperCase())}</text>`;
 
   const svg = `<svg width="1000" height="420" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="${p.cor1}"/><stop offset="1" stop-color="${p.cor2}"/>
+      <stop offset="0" stop-color="${p.cor1}"/><stop offset=".55" stop-color="${p.cor2}"/><stop offset="1" stop-color="${p.cor1}"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.16" cy="0.51" r="0.4">
+      <stop offset="0" stop-color="${p.destaque}" stop-opacity="${0.25 + g * 0.09}"/><stop offset="1" stop-color="${p.destaque}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="${p.destaque}"/><stop offset=".55" stop-color="${p.destaque}"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.7"/>
     </linearGradient>
     <linearGradient id="barra" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="${p.destaque}"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="0" stop-color="${p.destaque}"/><stop offset="1" stop-color="#ffffff"/>
     </linearGradient>
+    <pattern id="tex" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="26" stroke="#ffffff" stroke-width="1" opacity="0.05"/>
+    </pattern>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="${3 + g * 2}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
   <rect width="1000" height="420" fill="url(#bg)"/>
+  ${raios}
+  <rect width="1000" height="420" fill="url(#tex)"/>
+  <rect width="1000" height="420" fill="url(#halo)"/>
   ${particulas}
-  <rect x="8" y="8" width="984" height="404" rx="24" fill="none" stroke="${p.destaque}" stroke-width="${2 + p.brilho}" opacity="0.8"/>
+  <text x="950" y="380" font-size="300" font-family="sans-serif" font-weight="bold" fill="${p.destaque}" opacity="${0.07 + g * 0.025}" text-anchor="end">${level}</text>
+  <rect x="10" y="10" width="980" height="400" rx="28" fill="none" stroke="url(#metal)" stroke-width="${2 + g * 1.4}"/>
   ${coroa}
   ${anel}
   ${foto}
-  <circle cx="150" cy="210" r="98" fill="none" stroke="${p.destaque}" stroke-width="5"/>
-  <text x="300" y="120" font-size="52" font-family="sans-serif" font-weight="bold" fill="#ffffff">${esc(nome)}</text>
-  <text x="300" y="168" font-size="34" font-family="sans-serif" fill="${p.destaque}">${p.nome} · Nível ${level}</text>
-  <text x="300" y="222" font-size="30" font-family="sans-serif" fill="#ccccdd">#${posicao} no grupo · ${mensagens} msgs · ${streak} dias de streak</text>
-  <rect x="300" y="262" width="560" height="34" rx="17" fill="#000000" opacity="0.45"/>
-  <rect x="300" y="262" width="${barraW}" height="34" rx="17" fill="url(#barra)"/>
-  <text x="300" y="340" font-size="28" font-family="sans-serif" fill="#ffffff">${xpAtual} / ${xpProx} XP pro nível ${level + 1} (${pct}%)</text>
-  <text x="300" y="385" font-size="24" font-family="sans-serif" fill="#888899">DN Castro Lab ☣️</text>
+  <circle cx="160" cy="215" r="104" fill="none" stroke="url(#metal)" stroke-width="7" filter="url(#glow)"/>
+  <rect x="310" y="58" width="${p.nome.length * 18 + 44}" height="44" rx="22" fill="url(#metal)" filter="url(#glow)"/>
+  <text x="332" y="89" font-size="25" font-family="sans-serif" font-weight="bold" fill="#0a0a12">${p.nome.toUpperCase()}</text>
+  <text x="310" y="172" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" filter="url(#glow)">${esc(nome)}</text>
+  <text x="310" y="222" font-size="34" font-family="sans-serif" font-weight="bold" fill="${p.destaque}">Nível ${level} · #${posicao} no grupo</text>
+  <text x="310" y="264" font-size="28" font-family="sans-serif" fill="#d5d5e5">${mensagens} msgs · ${streak} dias de streak</text>
+  <rect x="310" y="290" width="590" height="38" rx="19" fill="#000000" opacity="0.55"/>
+  <rect x="310" y="290" width="${barraW}" height="38" rx="19" fill="url(#barra)" filter="url(#glow)"/>
+  <text x="310" y="364" font-size="28" font-family="sans-serif" fill="#ffffff">${xpAtual} / ${xpProx} XP pro nível ${level + 1} (${pct}%)</text>
+  <text x="310" y="398" font-size="22" font-family="sans-serif" fill="#9a9ab0">DN Castro Lab ☣️</text>
 </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
