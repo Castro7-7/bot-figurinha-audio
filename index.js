@@ -918,6 +918,12 @@ async function start() {
             '🎵 *"letra* Artista - Música\n' +
             '🎙️ *"efeito* fina/grossa/robo/eco marcando áudio\n' +
             '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
+            '✨ *NOVOS*\n' +
+            '🎨 *"ttp* · *"attp* · *"brat* · *"toimg* · *"qc*\n' +
+            '💘 *"casal* · *"piada* · *"cantada* · *"medidores* · *"interacoes*\n' +
+            '🎮 *"forca* · *"velha* · *"ppt* · *"bandeira* · *"matematica*\n' +
+            '⬇️ *"baixar link* · 🎵 *"play nome* · *"moedas* · *"wiki*\n' +
+            '⏰ *"lembrete* · 📋 *"lista* · 🎂 *"niver*\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
         }
