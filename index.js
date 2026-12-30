@@ -867,30 +867,50 @@ async function start() {
         if (await handleQuiz(sock, msg, jid, rawTextGlobal, xpCol, msg.key.participant).catch(() => false)) continue;
         if (await handleJogo(sock, jid, msg, text, rawTextGlobal, isGroup, xpCol).catch(() => false)) continue;
 
-        if (text === '"ajuda' || text === '"menu' || text === '"menu') {
+        if (text === '"ajuda' || text === '"menu') {
           await sock.sendMessage(jid, { text:
-            '☣️ *DN BOT — DN Castro Lab* ☣️\n\n' +
+            '☣️ *DN BOT — DN Castro Lab* ☣️\n' +
+            '_Comandos pra todo mundo_\n\n' +
             '🎨 *FIGURINHAS*\n' +
-            '🎧 *"faudio* + vídeo ou link\nFigurinha com áudio de até 20 segundos\n' +
-            '🖼️ *"f* + imagem, vídeo ou link\nFigurinha normal\n\n' +
+            '🎧 *"faudio* + vídeo ou link — figurinha com áudio\n' +
+            '🖼️ *"f* + imagem, vídeo ou link — figurinha normal\n\n' +
             '👥 *GRUPO*\n' +
-            '👤 *"perfil*\nSeu banner com nível, patente e XP\n' +
-            '🏆 *"rank*\nTop 10 que mais mandam mensagem\n' +
-            '🎁 *"sorteio*\nSorteia uma pessoa do grupo\n\n' +
-            '🛡️ *ADMINISTRAÇÃO* _(só com liberação do dono)_\n' +
-            '📢 *"todos* marca todo mundo\n' +
-            '🔒 *"fechar* · 🔓 *"abrir*\n' +
-            '🛡️ *"antilink on/off*\n\n' +
+            '👤 *"perfil* — seu banner com nível e patente\n' +
+            '🏆 *"rank* — top 10 que mais mandam mensagem\n' +
+            '🏅 *"podio* — pódio de XP do mês\n' +
+            '🎁 *"sorteio* — sorteia uma pessoa do grupo\n\n' +
             '🎮 *JOGO*\n' +
-            '🛒 *"loja* · 🎯 *"missoes*\n' +
-            '⚔️ *"duelo @pessoa valor* · 🦹 *"roubar @pessoa*\n' +
-            '💍 *"casar @pessoa* · 💔 *"divorciar*\n\n' +
+            '🛒 *"loja* · *"comprar número*\n' +
+            '🎯 *"missoes* · 🎁 *"pegar* a caixa surpresa\n' +
+            '⚔️ *"duelo @pessoa valor* · 🪙 *"apostar @pessoa valor*\n' +
+            '🦹 *"roubar @pessoa*\n' +
+            '💍 *"casar @pessoa* · 💔 *"divorciar*\n' +
+            '✅ *"aceitar* · ❌ *"recusar*\n\n' +
             '🎲 *DIVERSÃO*\n' +
-            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta*\n\n' +
+            '🎲 *"dado* · 🪙 *"moeda* · 🎡 *"roleta*\n' +
+            '🧠 *"quiz* · 💘 *"ship @pessoa @pessoa*\n' +
+            '🤐 *"verdade* · 🔥 *"desafio*\n' +
+            '🖤 *"frase* · 🍀 *"sorte*\n' +
+            '📊 *"enquete* pergunta | opção | opção\n\n' +
             '🌤️ *UTILIDADE*\n' +
             '🌤️ *"clima cidade*\n' +
-            '🧐 *"analisar* + foto\nA IA analisa e é sincera\n' +
+            '🧐 *"analisar* + foto — a IA é sincera\n' +
+            '🌐 *"traduzir* texto\n' +
+            '🎵 *"letra* Artista - Música\n' +
+            '🎙️ *"efeito* fina/grossa/robo/eco marcando áudio\n' +
             '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
+            '_Feito por DN Castro Lab ☣️_' });
+          continue;
+        }
+
+        if (text === '"menuadm') {
+          await sock.sendMessage(jid, { text:
+            '🛡️ *MENU DE ADMINISTRAÇÃO*\n' +
+            '_Só funciona com liberação do dono no grupo_\n\n' +
+            '📢 *"todos* — marca todo mundo\n' +
+            '🔒 *"fechar* — só admins mandam mensagem\n' +
+            '🔓 *"abrir* — libera o grupo\n' +
+            '🔗 *"antilink on/off* — apaga link de quem não é admin\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
         }
