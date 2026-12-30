@@ -11,6 +11,7 @@ import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe } from './xp.js';
+import { handleJogo, talvezCaixaSurpresa } from './jogo.js';
 import http from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -177,11 +178,21 @@ async function gainXp(sock, groupJid, msg) {
     streak = doc?.lastDay === yesterday ? streak + 1 : 1;
   }
   const xp = before + gain + (streak > 1 ? Math.min(streak, 10) : 0);
+  const moedasGain = 2 + Math.floor(Math.random() * 4);
+  const missaoMsgs = (doc?.missaoDia === today ? doc.missaoMsgs || 0 : 0) + 1;
+  const missaoCompleta = missaoMsgs >= 20 && doc?.missaoFeita !== today;
   await xpCol.updateOne(
     { groupJid, userJid },
-    { $set: { xp, name: msg.pushName || doc?.name || '', streak, lastDay: today }, $inc: { mensagens: 1 } },
+    {
+      $set: { xp: xp + (missaoCompleta ? 50 : 0), name: msg.pushName || doc?.name || '', streak, lastDay: today, missaoDia: today, missaoMsgs, ...(missaoCompleta ? { missaoFeita: today } : {}) },
+      $inc: { mensagens: 1, moedas: moedasGain + (missaoCompleta ? 100 : 0) },
+    },
     { upsert: true },
   );
+  if (missaoCompleta) {
+    await sock.sendMessage(groupJid, { react: { text: '🎯', key: msg.key } }).catch(() => {});
+  }
+  talvezCaixaSurpresa(sock, groupJid).catch(() => {});
   const levelBefore = nivelDe(before);
   const levelAfter = nivelDe(xp);
   if (levelAfter > levelBefore) {
@@ -404,9 +415,11 @@ async function start() {
             streak: doc?.streak || 0,
             fotoBase64,
           });
-          await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️` }, { quoted: msg });
+          await sock.sendMessage(jid, { image: banner, caption: `Perfil de ${msg.pushName || ''} ☣️\n🪙 ${doc?.moedas || 0} moedas${doc?.titulo ? ` · 👑 ${doc.titulo}` : ''}${doc?.casadoCom ? ' · 💍 Casado(a)' : ''}` }, { quoted: msg });
           continue;
         }
+
+        if (await handleJogo(sock, jid, msg, text, rawTextGlobal, isGroup, xpCol).catch(() => false)) continue;
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
           await sock.sendMessage(jid, { text:
@@ -422,6 +435,10 @@ async function start() {
             '📢 *#todos* marca todo mundo\n' +
             '🔒 *#fechar* · 🔓 *#abrir*\n' +
             '🛡️ *#antilink on/off*\n\n' +
+            '🎮 *JOGO*\n' +
+            '🛒 *#loja* · 🎯 *#missoes*\n' +
+            '⚔️ *#duelo @pessoa valor* · 🦹 *#roubar @pessoa*\n' +
+            '💍 *#casar @pessoa* · 💔 *#divorciar*\n\n' +
             '🎲 *DIVERSÃO*\n' +
             '🎲 *#dado* · 🪙 *#moeda* · 🎡 *#roleta*\n\n' +
             '🌤️ *UTILIDADE*\n' +
