@@ -799,11 +799,20 @@ async function start() {
           let hash = 0;
           for (const ch of chave) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
           let pct = hash % 101;
-          // Par especial: sempre entre 95% e 98%
+          // Par especial: sempre entre 95% e 98%, resolvendo código interno
           {
             const paresEspeciais = [933930939, 577478756, 67653377, 991638797];
+            const resolver = async (j) => {
+              if (!j.endsWith('@lid')) return j;
+              try {
+                const pn = await sock.signalRepository?.lidMapping?.getPNForLID(j);
+                return pn || j;
+              } catch { return j; }
+            };
+            const [ra, rb] = await Promise.all([resolver(a), resolver(b)]);
+            const chaveReal = [ra, rb].sort().join('|');
             let hPar = 0;
-            for (const ch of chave) hPar = (hPar * 31 + ch.charCodeAt(0)) % 1000000007;
+            for (const ch of chaveReal) hPar = (hPar * 31 + ch.charCodeAt(0)) % 1000000007;
             if (paresEspeciais.includes(hPar)) pct = 95 + (hPar % 4);
           }
           // Segredo do dono: número no final força o resultado
