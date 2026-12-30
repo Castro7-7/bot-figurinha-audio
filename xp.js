@@ -248,5 +248,5 @@ export async function podioTemporada(top3, mesNome, mesAtualNome, fotos) {
   <text x="500" y="880" font-size="31" font-family="sans-serif" font-style="italic" font-weight="bold" fill="#ffffff" text-anchor="middle">Quem vai ser o grande desocupado desse mês de ${mesAtualNome}?</text>
   <text x="500" y="928" font-size="22" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
   </svg>`;
-  return sharp(Buffer.from(svg), { density: 144 }).png().toBuffer();
+  return sharp(Buffer.from(svg), { density: 110 }).png().toBuffer();
 }
