@@ -410,13 +410,23 @@ async function start() {
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
           await sock.sendMessage(jid, { text:
-            '☣️ *DN Castro Lab — Bot de Figurinhas* ☣️\n\n' +
-            '🎧 *#faudio* + vídeo\nFigurinha com áudio de até 20 segundos\n\n' +
-            '🖼️ *#f* + imagem ou vídeo\nFigurinha normal\n\n' +
-            '🏆 *#rank*\nTop 5 que mais mandam mensagem no grupo\n\n' +
-            '🎲 *#dado* · 🪙 *#moeda* · 🎡 *#roleta*\nDiversão rápida\n\n' +
+            '☣️ *DN BOT — DN Castro Lab* ☣️\n\n' +
+            '🎨 *FIGURINHAS*\n' +
+            '🎧 *#faudio* + vídeo ou link\nFigurinha com áudio de até 20 segundos\n' +
+            '🖼️ *#f* + imagem, vídeo ou link\nFigurinha normal\n\n' +
+            '👥 *GRUPO*\n' +
+            '👤 *#perfil*\nSeu banner com nível, patente e XP\n' +
+            '🏆 *#rank*\nTop 5 que mais mandam mensagem\n' +
             '🎁 *#sorteio*\nSorteia uma pessoa do grupo\n\n' +
-            '📋 *#menu*\nMostra esse menu\n\n' +
+            '🛡️ *ADMINISTRAÇÃO* _(só com liberação do dono)_\n' +
+            '📢 *#todos* marca todo mundo\n' +
+            '🔒 *#fechar* · 🔓 *#abrir*\n' +
+            '🛡️ *#antilink on/off*\n\n' +
+            '🎲 *DIVERSÃO*\n' +
+            '🎲 *#dado* · 🪙 *#moeda* · 🎡 *#roleta*\n\n' +
+            '🌤️ *UTILIDADE*\n' +
+            '🌤️ *#clima cidade*\n' +
+            '🤖 Marque o bot ou responda ele pra conversar com a IA\n\n' +
             '_Feito por DN Castro Lab ☣️_' });
           continue;
         }
@@ -592,7 +602,7 @@ async function start() {
           await sock.sendMessage(jid, { text: 'Kkkkk mandou #f pro nada. Manda a imagem ou vídeo com #f na legenda, ou marca a mídia e escreve #f 😂' }, { quoted: msg });
           continue;
         }
-        if (text.startsWith('#') && !['#menu', '#rank', '#dado', '#moeda', '#roleta', '#sorteio'].includes(text)
+        if (text.startsWith('#') && !['#menu', '#rank', '#dado', '#moeda', '#roleta', '#sorteio', '#perfil', '#todos', '#abrir', '#fechar', '#liberaradmin', '#desativaradmin'].includes(text) && !text.startsWith('#clima') && !text.startsWith('#antilink')
             && !text.startsWith('#faudio') && text !== '#f') {
           await sock.sendMessage(jid, { text: `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂` }, { quoted: msg });
           continue;
