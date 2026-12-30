@@ -185,9 +185,10 @@ async function gainXp(sock, groupJid, msg) {
   const levelBefore = nivelDe(before);
   const levelAfter = nivelDe(xp);
   if (levelAfter > levelBefore) {
-    const p = patenteDe(levelAfter);
+    // Discreto: só reage à mensagem que fez a pessoa subir de nível
+    const fogos = ['🎉', '🎊', '🎇', '🧨', '🚀', '⬆️'];
     await sock.sendMessage(groupJid, {
-      text: `⬆️ *${msg.pushName || 'Alguém'}* subiu pro nível ${levelAfter}! Patente: ${p.nome} 🎉`,
+      react: { text: fogos[Math.floor(Math.random() * fogos.length)], key: msg.key },
     }).catch(() => {});
   }
 }
