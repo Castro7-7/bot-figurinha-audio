@@ -84,9 +84,16 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
     ]);
     duration = Math.min(parseFloat(stdout) || maxSeconds, maxSeconds);
   } catch {}
-  const attempts = duration <= 8
-    ? [[duration, 10, 40], [duration, 8, 32], [duration, 6, 25]]
-    : [[duration, 6, 20], [duration, 5, 25], [duration, 4, 35], [duration, 4, 25]];
+  // Qualidade adaptativa: vídeo curto sai liso e bonito; vídeo longo perde
+  // qualidade/quadros aos poucos pra continuar sincronizado e caber em 1 MB.
+  const tiers = duration <= 5
+    ? [[15, 45], [12, 40], [10, 35], [8, 32]]
+    : duration <= 8
+      ? [[10, 35], [8, 32], [8, 25], [6, 25]]
+      : duration <= 12
+        ? [[8, 25], [7, 25], [6, 25], [6, 20]]
+        : [[6, 20], [5, 25], [4, 35], [4, 25]];
+  const attempts = tiers.map(([fps, q]) => [duration, fps, q]);
   for (const [seconds, fps, quality] of attempts) {
     await run('ffmpeg', [
       '-y', '-i', inputPath,
