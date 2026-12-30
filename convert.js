@@ -89,12 +89,12 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
   // Começa direto na faixa que costuma caber, pra converter uma vez só.
   // Tentar do melhor pro pior em servidor fraco = lag infernal.
   const tiers = duration <= 5
-    ? [[12, 35], [10, 30], [8, 28]]
+    ? [[10, 32], [8, 28]]
     : duration <= 8
-      ? [[8, 28], [7, 25], [6, 22]]
+      ? [[6, 26], [5, 22]]
       : duration <= 12
-        ? [[7, 22], [6, 20], [5, 20]]
-        : [[5, 20], [4, 22], [4, 15]];
+        ? [[5, 22], [4, 20]]
+        : [[4, 20], [3, 22]];
   const attempts = [
     ...tiers.map(([fps, q]) => [duration, fps, q, 512]),
     // Reserva extrema: vídeo com muito movimento estoura 1 MB nas faixas
