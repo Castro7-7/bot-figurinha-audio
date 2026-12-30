@@ -151,8 +151,10 @@ function settingsOf(jid) {
 }
 function isOwner(msg) {
   const owner = (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
-  const sender = (msg.key.participant || msg.key.remoteJid || '').split(':')[0].split('@')[0];
-  return owner && sender === owner;
+  if (!owner) return false;
+  // WhatsApp novo usa LID no participant; o número real vem no Alt
+  const candidates = [msg.key.participantAlt, msg.key.remoteJidAlt, msg.key.participant, msg.key.remoteJid];
+  return candidates.some((c) => c && c.split(':')[0].split('@')[0].replace(/\D/g, '') === owner);
 }
 
 async function countMessage(groupJid, userJid, name) {
