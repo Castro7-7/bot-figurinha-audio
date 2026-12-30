@@ -89,7 +89,7 @@ export async function handleQuiz(sock, msg, jid, rawText, xpCol, userJid) {
     } catch (e) {
       [pergunta, respostas] = PERGUNTAS[Math.floor(Math.random() * PERGUNTAS.length)];
     }
-    const premio = 50 + Math.floor(Math.random() * 101); // 50 a 150
+    const premio = 20 + Math.floor(Math.random() * 31); // 20 a 50
     ativos.set(jid, { respostas, premio, expira: Date.now() + 60000 });
     await sock.sendMessage(jid, {
       text: `🧠 *QUIZ DN*\n\n${pergunta}\n\nPrimeira resposta certa ganha *${premio} moedas* 🪙\nVocês têm 1 minuto!`,
