@@ -7,8 +7,8 @@ const run = promisify(execFile);
 
 // Texto que aparece embaixo da figurinha quando a pessoa clica nela no WhatsApp
 // (nome do pacote / autor, gravado nos metadados EXIF do WebP).
-export const STICKER_PACK_NAME = 'Figurinhas';
-export const STICKER_AUTHOR = 'Feito por DN Castro Lab ☣️';
+export const STICKER_PACK_NAME = 'DN Castro Lab ☣️';
+export const STICKER_AUTHOR = 'Feito por DN Castro Lab ☣️\n\n5542999479163';
 
 // Grava nome do pacote e autor nos metadados da figurinha WebP, no formato que
 // o WhatsApp lê pra mostrar a descrição ao clicar na figurinha.
@@ -73,7 +73,7 @@ export async function videoToAudioSticker(videoPath, outPath, maxSeconds = 20) {
 // figurinha animada WebP 512x512 (com a marca na descrição) + áudio Ogg Opus,
 // enviados juntos pelo bot; o WhatsApp mostra como figurinha com ícone de som.
 // Limites do WhatsApp: cada arquivo até 1 MB, som até 30s.
-export async function videoToSoundSticker(inputPath, stickerPath, audioPath, maxSeconds = 20) {
+export async function videoToSoundSticker(inputPath, stickerPath, audioPath, maxSeconds = 20, criador = '') {
   // A animação precisa caber em 1 MB; o som pode ser mais longo que ela.
   // Tenta do melhor pro mais leve até caber.
   // Animação com a MESMA duração do áudio, pra não reiniciar no meio do som.
@@ -116,7 +116,7 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
     const { size } = await fs.stat(stickerPath);
     if (size < 950 * 1024) break;
   }
-  await addStickerMetadata(stickerPath);
+  await addStickerMetadata(stickerPath, STICKER_PACK_NAME, criador ? `Feito por ${criador}\n\n5542999479163` : STICKER_AUTHOR);
   await run('ffmpeg', [
     '-y', '-i', inputPath,
     '-t', String(duration),
@@ -128,7 +128,7 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
 }
 
 // Imagem ou vídeo curto -> figurinha WebP 512x512 (sem áudio).
-export async function mediaToSticker(inputPath, outPath, isVideo) {
+export async function mediaToSticker(inputPath, outPath, isVideo, criador = '') {
   // Sempre abaixo de 1 MB, senão o WhatsApp não baixa a figurinha.
   const attempts = isVideo
     ? [[384, 12, 30], [384, 10, 24], [320, 8, 22], [256, 6, 20]]
@@ -145,6 +145,6 @@ export async function mediaToSticker(inputPath, outPath, isVideo) {
     const { size } = await fs.stat(outPath);
     if (size < 950 * 1024) break;
   }
-  await addStickerMetadata(outPath);
+  await addStickerMetadata(outPath, STICKER_PACK_NAME, criador ? `Feito por ${criador}\n\n5542999479163` : STICKER_AUTHOR);
   return outPath;
 }

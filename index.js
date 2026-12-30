@@ -810,7 +810,7 @@ async function start() {
             }
             const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
             const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
-            await videoToSoundSticker(input, stickerOut, audioOut, MAX_SEGUNDOS);
+            await videoToSoundSticker(input, stickerOut, audioOut, MAX_SEGUNDOS, msg.pushName || '');
             await sock.sendMessage(jid, {
               sticker: await fs.readFile(stickerOut),
               sound: { url: audioOut },
@@ -844,7 +844,7 @@ async function start() {
               return;
             }
             const out = input.replace(/\.(mp4|jpg)$/, '.webp');
-            await mediaToSticker(input, out, !isImage);
+            await mediaToSticker(input, out, !isImage, msg.pushName || '');
             await sock.sendMessage(jid, { sticker: await fs.readFile(out) }, { quoted: msg });
             await fs.rm(input, { force: true }); await fs.rm(out, { force: true });
           });
@@ -941,7 +941,7 @@ async function start() {
           const input = await saveMedia(faudioMsg, sock, 'mp4');
           const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
           const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
-          await videoToSoundSticker(input, stickerOut, audioOut, MAX_SEGUNDOS);
+          await videoToSoundSticker(input, stickerOut, audioOut, MAX_SEGUNDOS, msg.pushName || '');
           await sock.sendMessage(jid, {
             sticker: await fs.readFile(stickerOut),
             sound: { url: audioOut },
@@ -962,7 +962,7 @@ async function start() {
           const isVideo = Boolean(stickerMsg.message.videoMessage);
           const input = await saveMedia(stickerMsg, sock, isVideo ? 'mp4' : 'jpg');
           const out = input.replace(/\.(mp4|jpg)$/, '.webp');
-          await mediaToSticker(input, out, isVideo);
+          await mediaToSticker(input, out, isVideo, msg.pushName || '');
           await sock.sendMessage(jid, { sticker: await fs.readFile(out) });
           await fs.rm(input, { force: true }); await fs.rm(out, { force: true });
           });
