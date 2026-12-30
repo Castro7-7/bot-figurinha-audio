@@ -10,7 +10,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { videoToSoundSticker, mediaToSticker } from './convert.js';
 import { useMongoAuthState } from './auth-mongo.js';
-import { bannerPerfil, nivelDe, patenteDe, podioXp } from './xp.js';
+import { bannerPerfil, nivelDe, patenteDe, podioXp, podioTemporada } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import { handleQuiz } from './quiz.js';
 import http from 'node:http';
@@ -283,17 +283,26 @@ async function start() {
           for (const d of antigos) (porGrupo[d.groupJid] = porGrupo[d.groupJid] || []).push(d);
           const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
           for (const [grupo, docs] of Object.entries(porGrupo)) {
-            const campeao = docs.sort((a, b) => b.xpMes - a.xpMes)[0];
+          for (const [grupo, docs] of Object.entries(porGrupo)) {
+            const top3 = docs.sort((a, b) => b.xpMes - a.xpMes).slice(0, 3);
+            const campeao = top3[0];
             const mesNome = meses[parseInt(campeao.mesRef.slice(5, 7), 10) - 1];
+            const mesAtualNome = meses[new Date().getMonth()];
             await xpCol.updateOne({ _id: campeao._id }, { $set: { tituloTemporada: `👑 Rei de ${mesNome}` } }).catch(() => {});
+            const fotos = await Promise.all(top3.map(async (d) => {
+              try {
+                const url = await sock.profilePictureUrl(d.userJid, 'image');
+                const r = await fetch(url);
+                return Buffer.from(await r.arrayBuffer()).toString('base64');
+              } catch { return null; }
+            }));
+            const img = await podioTemporada(top3, mesNome, mesAtualNome, fotos);
             await sock.sendMessage(grupo, {
-              text: `🏆 *FIM DA TEMPORADA DE ${mesNome.toUpperCase()}*
-
-@${campeao.userJid.split('@')[0]} foi quem mais conversou e upou no mês, com ${campeao.xpMes} XP!
-
-Ganhou o título *👑 Rei de ${mesNome}* no perfil. Nova temporada começou, pódio zerado, quem leva esse mês? 🔥`,
+              image: img,
+              caption: `🏆 *FIM DA TEMPORADA DE ${mesNome.toUpperCase()}*\n\n@${campeao.userJid.split('@')[0]} é o *👑 Rei de ${mesNome}*, com ${campeao.xpMes} XP no mês! Nova temporada começou 🔥`,
               mentions: [campeao.userJid],
             }).catch(() => {});
+          }
           }
           await xpCol.updateMany({ mesRef: { $ne: mesAgora } }, { $set: { xpMes: 0, mesRef: mesAgora } }).catch(() => {});
         }
