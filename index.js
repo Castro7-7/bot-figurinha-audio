@@ -799,6 +799,13 @@ async function start() {
           let hash = 0;
           for (const ch of chave) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
           let pct = hash % 101;
+          // Par especial: sempre entre 95% e 98%
+          {
+            const paresEspeciais = [933930939, 577478756, 67653377, 991638797];
+            let hPar = 0;
+            for (const ch of chave) hPar = (hPar * 31 + ch.charCodeAt(0)) % 1000000007;
+            if (paresEspeciais.includes(hPar)) pct = 95 + (hPar % 4);
+          }
           // Segredo do dono: número no final força o resultado
           if (isOwner(msg)) {
             const forcado = parseInt((rawTextGlobal.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10);
