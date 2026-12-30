@@ -54,6 +54,12 @@ function quotedMedia(msg) {
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
 const chatHistory = new Map();
 const greetCooldown = new Map();
+const attemptCounter = new Map();
+function escalate(key, options) {
+  const n = (attemptCounter.get(key) || 0) + 1;
+  attemptCounter.set(key, n);
+  return options[Math.min(n - 1, options.length - 1)];
+}
 async function askAI(question, jid) {
   const history = chatHistory.get(jid) || [];
   const key = process.env.GEMINI_API_KEY;
@@ -277,7 +283,14 @@ async function start() {
         // Funções administrativas: só o dono libera no grupo
         if (isGroup && (text === '#liberaradmin' || text === '#desativaradmin')) {
           if (!isOwner(msg)) {
-            await sock.sendMessage(jid, { text: 'Kkkkk só o dono do bot libera isso aqui 😂' }, { quoted: msg });
+            const zoada = escalate(`${jid}:${msg.key.participant}:liberaradmin`, [
+              'Kkkkk só o dono do bot libera isso aqui 😂',
+              'De novo? Continua não sendo o dono, campeão 😂',
+              'Terceira vez já. Quer que eu desenhe? Só o Daniel\'s libera 🤣',
+              'Você é insistente hein. Não. É. Você. 💀',
+              'Desiste, pelo amor. Isso aí só o dono e ponto final 😂😂',
+            ]);
+            await sock.sendMessage(jid, { text: zoada }, { quoted: msg });
             continue;
           }
           settingsOf(jid).adminLiberado = text === '#liberaradmin';
