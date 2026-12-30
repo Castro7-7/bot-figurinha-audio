@@ -526,12 +526,25 @@ async function start() {
 
 
 
-        // #frase: frase desmotivacional extremamente insensível
+        // #frase: frase forte, única, sem padrão e sem emoji
         if (text === '#frase') {
-          const resposta = await askAI(`Crie UMA frase desmotivacional extremamente insensível e engraçada, sobre não tentar, desistir, aceitar que não vai dar certo. Estilo humor ácido brasileiro, curta, no máximo 2 frases. Sem ofender grupo protegido, o alvo é quem lê. Responda só a frase. Número pra variar: ${Math.random()}`, jid + ':frase').catch(() => null);
+          const estilos = [
+            'curta e cortante, uma linha só',
+            'metáfora com natureza, mar, fogo ou pedra',
+            'como um conselho frio de quem já perdeu tudo',
+            'filosófica, estilo estoico moderno',
+            'direta, quase um tapa na cara',
+            'poética e sombria',
+            'como frase de parede de academia, mas mais profunda',
+            'comparando conforto e dor',
+            'sobre tempo perdido e arrependimento',
+            'sobre disciplina quando ninguém está olhando',
+          ];
+          const estilo = estilos[Math.floor(Math.random() * estilos.length)];
+          const resposta = await askAI(`Escreva UMA frase forte e profunda em português, no nível de "o conforto esconde seu verdadeiro talento". Temas possíveis: conforto que enfraquece, disciplina, dor que ensina, tempo, medo, ambição, solidão, desistir dos outros e não de si. Estilo desta vez: ${estilo}. Regras: frase única e original, sem clichê batido, sem começar igual às frases motivacionais comuns, sem emoji, sem aspas, sem explicação, só a frase. Número pra variar: ${Math.random()}`, jid + ':frase' + Math.random()).catch(() => null);
           await sock.sendMessage(jid, { text: resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
-            ? `🖤 ${resposta}`
-            : 'Nem a frase de desistência deu certo hoje. Desiste de pedir.' }, { quoted: msg });
+            ? resposta.replace(/^[\"“”']|[\"“”']$/g, '').trim()
+            : 'O silêncio de hoje também é uma resposta.' }, { quoted: msg });
           continue;
         }
 
