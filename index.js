@@ -146,6 +146,7 @@ async function reactToSticker(imagePath, senderName) {
 let pairingRequested = false;
 let countsCol = null;
 let xpCol = null;
+let timerTemporada = null;
 const xpCooldown = new Map();
 if (process.env.MONGODB_URI) {
   const client = new MongoClient(process.env.MONGODB_URI);
@@ -273,7 +274,8 @@ async function start() {
       qrcode.generate(qr, { small: true });
     }
     if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol);
-      setInterval(async () => {
+      if (timerTemporada) clearInterval(timerTemporada);
+      timerTemporada = setInterval(async () => {
         if (!xpCol) return;
         const velhos = await xpCol.find({ bannerEm: { $lt: Date.now() - 24 * 3600000 } }).toArray().catch(() => []);
         for (const v of velhos) {
