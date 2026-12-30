@@ -138,6 +138,16 @@ if (process.env.MONGODB_URI) {
   }).catch((e) => console.error('Mongo rank:', e.message));
 }
 const memCounts = new Map(); // reserva quando não tem Mongo
+const groupSettings = new Map(); // grupo -> { adminLiberado, antilink }
+function settingsOf(jid) {
+  if (!groupSettings.has(jid)) groupSettings.set(jid, { adminLiberado: false, antilink: false });
+  return groupSettings.get(jid);
+}
+function isOwner(msg) {
+  const owner = (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
+  const sender = (msg.key.participant || msg.key.remoteJid || '').split(':')[0].split('@')[0];
+  return owner && sender === owner;
+}
 
 async function countMessage(groupJid, userJid, name) {
   if (countsCol) {
@@ -240,6 +250,82 @@ async function start() {
             await fs.rm(webp, { force: true }); await fs.rm(png, { force: true });
           } catch (e) { console.error('reação figurinha:', e.message); }
           continue;
+        }
+
+        // Clima: #clima cidade
+        if (text.startsWith('#clima')) {
+          const city = rawTextGlobal.replace(/^#clima\s*/i, '').trim();
+          if (!city) {
+            await sock.sendMessage(jid, { text: 'Manda assim: #clima Irati' }, { quoted: msg });
+            continue;
+          }
+          try {
+            const r = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=j1&lang=pt`);
+            const data = await r.json();
+            const cur = data.current_condition[0];
+            const today = data.weather[0];
+            await sock.sendMessage(jid, { text:
+              `🌤️ *${city}* agora: ${cur.temp_C}°C, sensação de ${cur.FeelsLikeC}°C\n` +
+              `💧 Umidade ${cur.humidity}% · 💨 Vento ${cur.windspeedKmph} km/h\n` +
+              `📅 Hoje: mínima ${today.mintempC}°C, máxima ${today.maxtempC}°C` }, { quoted: msg });
+          } catch {
+            await sock.sendMessage(jid, { text: 'Não achei essa cidade, confere o nome aí.' }, { quoted: msg });
+          }
+          continue;
+        }
+
+        // Funções administrativas: só o dono libera no grupo
+        if (isGroup && (text === '#liberaradmin' || text === '#desativaradmin')) {
+          if (!isOwner(msg)) {
+            await sock.sendMessage(jid, { text: 'Kkkkk só o dono do bot libera isso aqui 😂' }, { quoted: msg });
+            continue;
+          }
+          settingsOf(jid).adminLiberado = text === '#liberaradmin';
+          await sock.sendMessage(jid, { text: text === '#liberaradmin'
+            ? '✅ Funções administrativas liberadas neste grupo: #todos, #abrir, #fechar, #antilink on/off'
+            : '🚫 Funções administrativas desativadas neste grupo.' }, { quoted: msg });
+          continue;
+        }
+        if (isGroup && ['#todos', '#abrir', '#fechar'].includes(text) || isGroup && text.startsWith('#antilink')) {
+          if (!settingsOf(jid).adminLiberado) {
+            await sock.sendMessage(jid, { text: 'Função administrativa não liberada neste grupo. Só o dono do bot libera.' }, { quoted: msg });
+            continue;
+          }
+          const meta = await sock.groupMetadata(jid);
+          const sender = msg.key.participant;
+          const isAdmin = meta.participants.some((p) => p.id === sender && p.admin);
+          if (!isAdmin && !isOwner(msg)) {
+            await sock.sendMessage(jid, { text: 'Kkkkk só admin usa isso 😂' }, { quoted: msg });
+            continue;
+          }
+          if (text === '#todos') {
+            const members = meta.participants.map((p) => p.id);
+            await sock.sendMessage(jid, {
+              text: '📢 Atenção todo mundo! ' + members.map((m) => '@' + m.split('@')[0]).join(' '),
+              mentions: members,
+            });
+          } else if (text === '#fechar') {
+            await sock.groupSettingUpdate(jid, 'announcement');
+            await sock.sendMessage(jid, { text: '🔒 Grupo fechado, só admin fala.' });
+          } else if (text === '#abrir') {
+            await sock.groupSettingUpdate(jid, 'not_announcement');
+            await sock.sendMessage(jid, { text: '🔓 Grupo aberto, todo mundo pode falar.' });
+          } else if (text.startsWith('#antilink')) {
+            settingsOf(jid).antilink = text.includes('on');
+            await sock.sendMessage(jid, { text: settingsOf(jid).antilink ? '🛡️ Anti-link ligado.' : '🛡️ Anti-link desligado.' });
+          }
+          continue;
+        }
+        // Anti-link ativo: apaga link de não-admin
+        if (isGroup && settingsOf(jid).antilink && /https?:\/\//i.test(rawTextGlobal)) {
+          const meta = await sock.groupMetadata(jid).catch(() => null);
+          const sender = msg.key.participant;
+          const isAdmin = meta?.participants.some((p) => p.id === sender && p.admin);
+          if (!isAdmin && !isOwner(msg)) {
+            await sock.sendMessage(jid, { delete: msg.key }).catch(() => {});
+            await sock.sendMessage(jid, { text: '🛡️ Link apagado. Aqui não, campeão.' });
+            continue;
+          }
         }
 
         if (text === '!ajuda' || text === '#menu' || text === '!menu') {
