@@ -46,6 +46,13 @@ export function iniciaTimerCaixa(sock, xpColRef) {
   }, 10 * 60 * 1000);
 }
 
+function iconeSvg(n, cx, cy, cor) {
+  if (n === '1') return `<polygon points="${cx - 34},${cy + 22} ${cx - 34},${cy - 18} ${cx - 12},${cy + 2} ${cx},${cy - 30} ${cx + 12},${cy + 2} ${cx + 34},${cy - 18} ${cx + 34},${cy + 22}" fill="${cor}" filter="url(#glow)"/><rect x="${cx - 34}" y="${cy + 26}" width="68" height="10" rx="5" fill="${cor}"/>`;
+  if (n === '2') return `<rect x="${cx - 30}" y="${cy - 8}" width="60" height="42" rx="6" fill="${cor}" filter="url(#glow)"/><rect x="${cx - 36}" y="${cy - 26}" width="72" height="18" rx="6" fill="${cor}"/><rect x="${cx - 6}" y="${cy - 26}" width="12" height="60" fill="#0a0a12" opacity="0.55"/>`;
+  if (n === '3') return `<polygon points="${cx},${cy - 36} ${cx + 28},${cy - 2} ${cx + 12},${cy - 2} ${cx + 12},${cy + 34} ${cx - 12},${cy + 34} ${cx - 12},${cy - 2} ${cx - 28},${cy - 2}" fill="${cor}" filter="url(#glow)"/>`;
+  return `<path d="M ${cx} ${cy - 38} L ${cx + 32} ${cy - 24} L ${cx + 32} ${cy + 8} Q ${cx + 32} ${cy + 34} ${cx} ${cy + 42} Q ${cx - 32} ${cy + 34} ${cx - 32} ${cy + 8} L ${cx - 32} ${cy - 24} Z" fill="${cor}" filter="url(#glow)"/><path d="M ${cx - 14} ${cy} L ${cx - 4} ${cy + 12} L ${cx + 16} ${cy - 14}" fill="none" stroke="#0a0a12" stroke-width="7" stroke-linecap="round"/>`;
+}
+
 async function vitrineLoja(moedas) {
   const itens = [
     { n: '1', emoji: '👑', nome: 'Título personalizado', desc: 'Aparece no seu perfil', preco: '500', cor: '#ffc93c' },
@@ -57,15 +64,15 @@ async function vitrineLoja(moedas) {
   itens.forEach((it, i) => {
     const y = 190 + i * 150;
     linhas += `
-    <rect x="50" y="${y}" width="900" height="130" rx="24" fill="#ffffff" opacity="0.06"/>
+    <rect x="50" y="${y}" width="900" height="130" rx="24" fill="#ffffff" opacity="0.13"/>
     <rect x="50" y="${y}" width="900" height="130" rx="24" fill="none" stroke="${it.cor}" stroke-width="3" opacity="0.9"/>
     <circle cx="115" cy="${y + 65}" r="38" fill="${it.cor}" filter="url(#glow)"/>
     <text x="115" y="${y + 79}" font-size="42" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.n}</text>
-    <text x="205" y="${y + 88}" font-size="66" text-anchor="middle">${it.emoji}</text>
+    ${iconeSvg(it.n, 205, y + 65, it.cor)}
     <text x="270" y="${y + 58}" font-size="38" font-family="sans-serif" font-weight="bold" fill="#ffffff">${it.nome}</text>
-    <text x="270" y="${y + 98}" font-size="27" font-family="sans-serif" fill="#c9c9da">${it.desc}</text>
+    <text x="270" y="${y + 98}" font-size="27" font-family="sans-serif" fill="#e8e8f5">${it.desc}</text>
     <rect x="730" y="${y + 28}" width="190" height="74" rx="20" fill="${it.cor}" filter="url(#glow)"/>
-    <text x="825" y="${y + 68}" font-size="40" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.preco} 🪙</text>
+    <text x="825" y="${y + 68}" font-size="40" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.preco}</text>
     <text x="825" y="${y + 94}" font-size="19" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">MOEDAS</text>`;
   });
   const svg = `<svg width="1000" height="880" xmlns="http://www.w3.org/2000/svg">
@@ -75,8 +82,8 @@ async function vitrineLoja(moedas) {
   <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
   <rect width="1000" height="880" fill="url(#bg)"/><rect width="1000" height="880" fill="url(#tex)"/><rect width="1000" height="880" fill="url(#halo)"/>
   <rect x="30" y="30" width="940" height="820" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
-  <text x="500" y="92" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">🛒 LOJA DN</text>
-  <text x="500" y="142" font-size="31" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas 🪙 · compre com #comprar + número</text>
+  <text x="500" y="92" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">LOJA DN</text>
+  <text x="500" y="142" font-size="31" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas · compre com #comprar + número</text>
   ${linhas}
   <text x="500" y="842" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
   </svg>`;
