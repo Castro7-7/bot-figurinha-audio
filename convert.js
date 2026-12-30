@@ -88,15 +88,17 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
   // qualidade/quadros aos poucos pra continuar sincronizado e caber em 1 MB.
   // Começa direto na faixa que costuma caber, pra converter uma vez só.
   // Tentar do melhor pro pior em servidor fraco = lag infernal.
+  // Menor resolução (384) + mais quadros: imagem um pouco mais suave de
+  // qualidade, mas animação bem menos travada e conversão mais rápida.
   const tiers = duration <= 5
-    ? [[10, 32], [8, 28]]
+    ? [[15, 35], [12, 30]]
     : duration <= 8
-      ? [[6, 26], [5, 22]]
+      ? [[12, 30], [10, 26]]
       : duration <= 12
-        ? [[5, 22], [4, 20]]
-        : [[4, 20], [3, 22]];
+        ? [[10, 26], [8, 24]]
+        : [[8, 22], [6, 24]];
   const attempts = [
-    ...tiers.map(([fps, q]) => [duration, fps, q, 512]),
+    ...tiers.map(([fps, q]) => [duration, fps, q, 384]),
     // Reserva extrema: vídeo com muito movimento estoura 1 MB nas faixas
     // normais; desce qualidade, quadros e tamanho até caber, sempre com a
     // mesma duração do áudio. Acima de 1 MB o WhatsApp não baixa a figurinha.
