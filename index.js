@@ -31,6 +31,22 @@ async function saveMedia(msg, sock, ext) {
   return file;
 }
 
+// Quando a pessoa responde/marca um vídeo ou imagem com o prefixo, monta a
+// mensagem original pra baixar a mídia dela.
+function quotedMedia(msg) {
+  const ctx = msg.message?.extendedTextMessage?.contextInfo;
+  if (!ctx?.quotedMessage) return null;
+  return {
+    key: {
+      remoteJid: msg.key.remoteJid,
+      id: ctx.stanzaId,
+      participant: ctx.participant,
+      fromMe: false,
+    },
+    message: ctx.quotedMessage,
+  };
+}
+
 let pairingRequested = false;
 let countsCol = null;
 if (process.env.MONGODB_URI) {
@@ -152,9 +168,12 @@ async function start() {
         }
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
-        if (m.videoMessage && caption.startsWith(PREFIXO)) {
+        const quoted = quotedMedia(msg);
+        const faudioMsg = (m.videoMessage && caption.startsWith(PREFIXO)) ? msg
+          : (text.startsWith(PREFIXO) && quoted?.message?.videoMessage) ? quoted : null;
+        if (faudioMsg) {
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
-          const input = await saveMedia(msg, sock, 'mp4');
+          const input = await saveMedia(faudioMsg, sock, 'mp4');
           const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
           const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
           await videoToSoundSticker(input, stickerOut, audioOut, MAX_SEGUNDOS);
@@ -169,10 +188,12 @@ async function start() {
         }
 
         // Figurinha normal: imagem/vídeo com legenda !sticker
-        if ((m.imageMessage || m.videoMessage) && caption.startsWith(PREFIXO_STICKER) && !caption.startsWith(PREFIXO)) {
+        const stickerMsg = ((m.imageMessage || m.videoMessage) && caption.startsWith(PREFIXO_STICKER) && !caption.startsWith(PREFIXO)) ? msg
+          : (text === PREFIXO_STICKER && (quoted?.message?.imageMessage || quoted?.message?.videoMessage)) ? quoted : null;
+        if (stickerMsg) {
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
-          const isVideo = Boolean(m.videoMessage);
-          const input = await saveMedia(msg, sock, isVideo ? 'mp4' : 'jpg');
+          const isVideo = Boolean(stickerMsg.message.videoMessage);
+          const input = await saveMedia(stickerMsg, sock, isVideo ? 'mp4' : 'jpg');
           const out = input.replace(/\.(mp4|jpg)$/, '.webp');
           await mediaToSticker(input, out, isVideo);
           await sock.sendMessage(jid, { sticker: await fs.readFile(out) });
