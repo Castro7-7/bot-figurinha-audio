@@ -58,7 +58,7 @@ async function askAI(question) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Você é o assistente do DN Castro Lab ☣️ num bot de WhatsApp. Responda em português do Brasil, direto e curto, no máximo 3 frases, com humor leve. Se não souber, admita.' }] },
+        systemInstruction: { parts: [{ text: 'Você é o assistente do DN Castro Lab ☣️ num bot de WhatsApp. Responda em português do Brasil. Se for uma pergunta útil de verdade, responda direto e curto, no máximo 3 frases. Se não for pergunta útil, for só conversa fiada, elogio, opinião ou provocação, responda EXTREMAMENTE seco: 1 a 3 palavras, sem emoção, tipo aham, tá, sei, ok, pois é, tanto faz. Nada de simpatia nessas horas.' }] },
         contents: [{ parts: [{ text: question }] }],
       }),
     },
