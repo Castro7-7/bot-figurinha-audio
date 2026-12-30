@@ -492,6 +492,39 @@ async function start() {
           continue;
         }
 
+
+        // #ship @pessoa @pessoa: compatibilidade do casal
+        if (text.startsWith('#ship')) {
+          const ctx = m.extendedTextMessage?.contextInfo;
+          const marcados = ctx?.mentionedJid || [];
+          if (marcados.length < 2) {
+            await sock.sendMessage(jid, { text: [
+              'Kkkkk ship de quem com quem? Marca duas pessoas: #ship @pessoa @pessoa 😂',
+              'Faltou gente nesse casal. #ship @pessoa @pessoa 🤣',
+              'Ship solo não existe, campeão. Marca duas pessoas 💀',
+            ][Math.floor(Math.random() * 3)] }, { quoted: msg });
+            continue;
+          }
+          const [a, b] = marcados;
+          // Porcentagem fixa pro casal: mesmo par, mesmo resultado sempre
+          const chave = [a, b].sort().join('|');
+          let hash = 0;
+          for (const ch of chave) hash = (hash * 31 + ch.charCodeAt(0)) % 100000;
+          const pct = hash % 101;
+          const barra = '❤️'.repeat(Math.round(pct / 10)) + '🖤'.repeat(10 - Math.round(pct / 10));
+          const veredito = pct >= 90 ? '💍 Casamento marcado. Eu faço o bolo.'
+            : pct >= 75 ? '🔥 Isso aí pega fogo. Vai que dá.'
+            : pct >= 55 ? '😏 Tem potencial. Insiste que vai.'
+            : pct >= 40 ? '🤨 Meio termo perigoso. Pode dar ruim.'
+            : pct >= 20 ? '😬 Melhor ficar só na amizade mesmo.'
+            : '💀 Sem chance. Nem com reza braba.';
+          await sock.sendMessage(jid, {
+            text: `💘 *SHIP DN*\n\n@${a.split('@')[0]} + @${b.split('@')[0]}\n\n${barra}\n*${pct}% de compatibilidade*\n\n${veredito}`,
+            mentions: [a, b],
+          }, { quoted: msg });
+          continue;
+        }
+
         if (await handleQuiz(sock, msg, jid, rawTextGlobal, xpCol, msg.key.participant).catch(() => false)) continue;
         if (await handleJogo(sock, jid, msg, text, rawTextGlobal, isGroup, xpCol).catch(() => false)) continue;
 
