@@ -670,9 +670,25 @@ async function start() {
           await sock.sendMessage(jid, { text: 'Kkkkk mandou #f pro nada. Manda a imagem ou vídeo com #f na legenda, ou marca a mídia e escreve #f 😂' }, { quoted: msg });
           continue;
         }
-        if (text.startsWith('#') && !['#menu', '#rank', '#dado', '#moeda', '#roleta', '#sorteio', '#perfil', '#todos', '#abrir', '#fechar', '#liberaradmin', '#desativaradmin'].includes(text) && !text.startsWith('#clima') && !text.startsWith('#antilink')
+        if (text.startsWith('#') && !['#menu', '#rank', '#dado', '#moeda', '#roleta', '#sorteio', '#perfil', '#todos', '#abrir', '#fechar', '#liberaradmin', '#desativaradmin', '#loja', '#missoes', '#pegar', '#aceitar', '#recusar', '#divorciar'].includes(text)
+            && !['#clima', '#antilink', '#comprar', '#duelo', '#casar', '#roubar', '#analisar'].some((c) => text.startsWith(c))
             && !text.startsWith('#faudio') && text !== '#f') {
-          await sock.sendMessage(jid, { text: `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂` }, { quoted: msg });
+          // Erro de digitação? Acha o comando parecido e zoa
+          const conhecidos = ['#menu', '#rank', '#dado', '#moeda', '#roleta', '#sorteio', '#perfil', '#todos', '#abrir', '#fechar', '#loja', '#missoes', '#duelo', '#casar', '#roubar', '#clima', '#analisar', '#faudio', '#comprar', '#pegar', '#aceitar', '#recusar', '#divorciar', '#antilink'];
+          const digitado = text.split(' ')[0];
+          const distancia = (a, b) => {
+            const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+            for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+            for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+              dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            }
+            return dp[a.length][b.length];
+          };
+          const parecido = conhecidos.map((c) => [c, distancia(digitado, c)]).sort((x, y) => x[1] - y[1])[0];
+          const zoada = parecido && parecido[1] <= 2
+            ? `Kkkkk "${digitado}"? Aprende a digitar, campeão. Você quis dizer *${parecido[0]}* 😂`
+            : `Kkkkk "${rawText}" não existe, inventou comando agora? Manda #menu e aprende os de verdade 😂`;
+          await sock.sendMessage(jid, { text: zoada }, { quoted: msg });
           continue;
         }
 
