@@ -76,6 +76,22 @@ async function askAI(question, jid) {
   return answer;
 }
 
+// Fila de figurinhas: uma conversão por vez, pra não travar o servidor fraco.
+let stickerQueue = Promise.resolve();
+let queueSize = 0;
+function enqueueSticker(sock, jid, msg, job) {
+  queueSize++;
+  const position = queueSize;
+  if (position > 1) {
+    sock.sendMessage(jid, { text: `⏳ Tá na fila, posição ${position}. Já sai.` }, { quoted: msg }).catch(() => {});
+  }
+  stickerQueue = stickerQueue.then(async () => {
+    try { await job(); } catch (e) { console.error('Erro na fila:', e.message); }
+    queueSize--;
+  });
+  return stickerQueue;
+}
+
 let pairingRequested = false;
 let countsCol = null;
 if (process.env.MONGODB_URI) {
@@ -255,6 +271,7 @@ async function start() {
           : (text.startsWith(PREFIXO) && quoted?.message?.videoMessage) ? quoted : null;
         if (faudioMsg) {
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
+          enqueueSticker(sock, jid, msg, async () => {
           const input = await saveMedia(faudioMsg, sock, 'mp4');
           const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
           const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
@@ -266,6 +283,7 @@ async function start() {
           await fs.rm(input, { force: true });
           await fs.rm(stickerOut, { force: true });
           await fs.rm(audioOut, { force: true });
+          });
           continue;
         }
 
@@ -274,12 +292,14 @@ async function start() {
           : (text === PREFIXO_STICKER && (quoted?.message?.imageMessage || quoted?.message?.videoMessage)) ? quoted : null;
         if (stickerMsg) {
           await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
+          enqueueSticker(sock, jid, msg, async () => {
           const isVideo = Boolean(stickerMsg.message.videoMessage);
           const input = await saveMedia(stickerMsg, sock, isVideo ? 'mp4' : 'jpg');
           const out = input.replace(/\.(mp4|jpg)$/, '.webp');
           await mediaToSticker(input, out, isVideo);
           await sock.sendMessage(jid, { sticker: await fs.readFile(out) });
           await fs.rm(input, { force: true }); await fs.rm(out, { force: true });
+          });
         }
       } catch (err) {
         console.error('Erro ao processar mensagem:', err.message);
