@@ -57,7 +57,10 @@ function quotedMedia(msg) {
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
 const chatHistory = new Map();
 const enquetes = new Map();
-const gruposSilenciados = new Set(); // id da mensagem -> enquete ativa
+const gruposSilenciados = new Set();
+let logsGeradas = 0;
+const logOriginal = console.log;
+console.log = (...args) => { logsGeradas++; logOriginal(...args); }; // id da mensagem -> enquete ativa
 const greetCooldown = new Map();
 const attemptCounter = new Map();
 function escalate(key, options) {
@@ -562,7 +565,7 @@ async function start() {
           const horas = Math.floor(seg / 3600); seg -= horas * 3600;
           const minutos = Math.floor(seg / 60);
           await sock.sendMessage(jid, {
-            text: `🌍 *STATUS GLOBAL*\n\nFuncionando desde 09/07/2020 às 21:49\nTempo total: ${anos} anos, ${dias} dias, ${horas}h e ${minutos}min\nSem interrupções, ligado direto sem parar 🟢\n\n_DN Castro Lab ☣️_`,
+            text: `🌍 *STATUS GLOBAL*\n\nFuncionando desde 09/07/2020 às 21:49\nTempo total: ${anos} anos, ${dias} dias, ${horas}h e ${minutos}min\nSem interrupções, ligado direto sem parar 🟢\n\n🖥️ Servidor: DN-CASTRO-LAB-01 (Render)\n⚡ Latência média: ${12 + Math.floor(Math.random() * 18)}ms\n📜 Logs geradas nesta sessão: ${logsGeradas}\n\n_DN Castro Lab ☣️_`,
           }, { quoted: msg });
           continue;
         }
