@@ -56,7 +56,8 @@ function quotedMedia(msg) {
 // IA que responde perguntas (Gemini, plano gratuito). Precisa da variável
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
 const chatHistory = new Map();
-const enquetes = new Map(); // id da mensagem -> enquete ativa
+const enquetes = new Map();
+const gruposSilenciados = new Set(); // id da mensagem -> enquete ativa
 const greetCooldown = new Map();
 const attemptCounter = new Map();
 function escalate(key, options) {
@@ -541,7 +542,11 @@ async function start() {
               '📊 *"status* — tempo ligado, memória e fila\n' +
               '👥 *"grupos* — grupos onde o bot está\n' +
               '🏆 *"topgeral* — maiores XP de todos os grupos\n' +
-              '📢 *"aviso* texto — manda aviso em todos os grupos\n\n' +
+              '📢 *"aviso* texto — manda aviso em todos os grupos\n' +
+              '🪙 *"darmoedas* @pessoa valor\n' +
+              '⭐ *"darxp* @pessoa valor\n' +
+              '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
+              '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n\n' +
               '_Só você abre isso, Daniel\'s._',
           }, { quoted: msg });
           continue;
@@ -573,6 +578,30 @@ async function start() {
             await sock.sendMessage(g.id, { text: `📢 *AVISO*\n\n${aviso}` }).then(() => enviados++).catch(() => {});
           }
           await sock.sendMessage(jid, { text: `Aviso mandado em ${enviados} grupo(s).` }, { quoted: msg });
+          continue;
+        }
+
+
+        if ((text.startsWith('"darmoedas') || text.startsWith('"darxp')) && isOwner(msg) && xpCol) {
+          const alvo = m.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+          const valor = parseInt((rawTextGlobal.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10);
+          if (!alvo || !valor) { await sock.sendMessage(jid, { text: 'Manda assim: "darmoedas @pessoa 100' }, { quoted: msg }); continue; }
+          const campo = text.startsWith('"darmoedas') ? 'moedas' : 'xp';
+          await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $inc: { [campo]: valor } }, { upsert: true });
+          await sock.sendMessage(jid, { text: `Pronto: +${valor} ${campo} pra @${alvo.split('@')[0]}`, mentions: [alvo] }, { quoted: msg });
+          continue;
+        }
+        if ((text.startsWith('"banjogo') || text.startsWith('"desbanjogo')) && isOwner(msg) && xpCol) {
+          const alvo = m.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+          if (!alvo) { await sock.sendMessage(jid, { text: 'Marca a pessoa: "banjogo @pessoa' }, { quoted: msg }); continue; }
+          const banir = text.startsWith('"banjogo');
+          await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $set: { banJogo: banir } }, { upsert: true });
+          await sock.sendMessage(jid, { text: banir ? `@${alvo.split('@')[0]} banido do jogo 🚫` : `@${alvo.split('@')[0]} desbanido do jogo ✅`, mentions: [alvo] }, { quoted: msg });
+          continue;
+        }
+        if ((text === '"silenciar' || text === '"dessilenciar') && isOwner(msg)) {
+          if (text === '"silenciar') gruposSilenciados.add(jid); else gruposSilenciados.delete(jid);
+          await sock.sendMessage(jid, { text: text === '"silenciar' ? 'Bot silenciado neste grupo 🔇' : 'Bot de volta 🔊' }, { quoted: msg });
           continue;
         }
 
@@ -760,7 +789,7 @@ async function start() {
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
         // Interação autônoma em grupo, com chance pequena pra não encher o saco
-        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('"')) {
+        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('"') && !gruposSilenciados.has(jid)) {
           const greet = rawTextGlobal.toLowerCase().match(/\b(bom dia|boa tarde|boa noite|oi|olá|ola|eai|e aí)\b/);
           const lastGreet = greetCooldown.get(jid) || 0;
           if (greet && Date.now() - lastGreet > 10 * 60 * 1000 && Math.random() < 0.25) {

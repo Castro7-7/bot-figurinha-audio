@@ -117,6 +117,8 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
   const nome = msg.pushName || 'Alguém';
   const doc = () => xpCol.findOne({ groupJid: jid, userJid });
   const send = (t) => sock.sendMessage(jid, { text: t }, { quoted: msg });
+  const meuDoc = await doc().catch(() => null);
+  if (meuDoc?.banJogo) { await send('Você tá banido do jogo 🚫 Fala com o dono.'); return true; }
 
   if (text === '"loja') {
     const d = await doc();
