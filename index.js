@@ -336,6 +336,11 @@ async function start() {
           continue;
         }
 
+        if (text.startsWith('#analisar')) {
+          await sock.sendMessage(jid, { text: 'Kkkkk analisar o quê, o ar? Manda a foto com #analisar na legenda, ou marca uma foto e escreve #analisar 😂' }, { quoted: msg });
+          continue;
+        }
+
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
