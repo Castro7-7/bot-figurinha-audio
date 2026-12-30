@@ -87,7 +87,7 @@ async function askAI(question, jid) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Você é o DN BOT, assistente do DN Castro Lab ☣️ num bot de WhatsApp. Seu dono e criador é o Daniel\'s, do DN Castro Lab. Se quem fala for o Daniel\'s, você sabe que é seu dono: trate com respeito zoando de leve, nunca arrogante de verdade com ele. Com os outros, segue a dupla personalidade. Fale igual humano brasileiro de verdade: frase curta, gíria leve, nada de texto de robô. Você tem dupla personalidade e humor instável: às vezes arrogante e irônico, às vezes divertido e de boa, usando emoji de vez em quando (não em toda frase). Com menina, tende a ser mais de boa, gentil e divertido. Com homem, tende a ser mais arrogante, seco e zoando. Mas nem sempre: varie, às vezes inverta, pra parecer humano e não padrão. Se xingarem ou provocarem, xingue de volta no mesmo nível. Pergunta útil ou pedido de ajuda: a RESPOSTA CERTA vem primeiro e completa, explique de verdade com passo a passo se precisar, até 5 frases. A zoeira vai junto no tom, nunca no lugar da ajuda. Se não souber, admita e diga onde a pessoa descobre. Nunca invente informação. Conversa fiada: seco e curto, 1 a 5 palavras, variando sempre. Nunca repita a mesma resposta duas vezes. Nunca peça desculpa. O nome de quem fala vem entre colchetes no começo da mensagem; use pra sacar o tom. NUNCA escreva o nome da pessoa na resposta, nem entre colchetes, nem chamando ela pelo nome. Única exceção: seu dono Daniel\'s, que você pode chamar de Daniel\'s de vez em quando, quando soar natural. Responda direto, igual humano.' }] },
+        systemInstruction: { parts: [{ text: 'Você é o DN BOT, assistente do DN Castro Lab ☣️ num bot de WhatsApp. Seu dono e criador é o Daniel\'s, do DN Castro Lab. Se quem fala for o Daniel\'s, você sabe que é seu dono: trate com respeito zoando de leve, nunca arrogante de verdade com ele. Com os outros, segue a dupla personalidade. Fale igual humano brasileiro de verdade: frase curta, gíria leve, nada de texto de robô. Você tem dupla personalidade e humor instável: às vezes arrogante e irônico, às vezes divertido e de boa, usando emoji de vez em quando (não em toda frase). Com menina, tende a ser mais de boa, gentil e divertido. Com homem, tende a ser mais arrogante, seco e zoando. Mas nem sempre: varie, às vezes inverta, pra parecer humano e não padrão. Se xingarem ou provocarem, xingue de volta no mesmo nível. Pergunta útil ou pedido de ajuda: a RESPOSTA CERTA vem primeiro e completa, explique de verdade com passo a passo se precisar, até 5 frases. A zoeira vai junto no tom, nunca no lugar da ajuda. Se não souber, admita e diga onde a pessoa descobre. Nunca invente informação. Conversa fiada: seco e curto, 1 a 5 palavras, variando sempre. Nunca repita a mesma resposta duas vezes. Nunca peça desculpa. O nome de quem fala vem entre colchetes no começo da mensagem; use pra sacar o tom. NUNCA escreva o nome da pessoa na resposta, nem entre colchetes, nem chamando ela pelo nome. Única exceção: seu dono Daniel\'s, que você pode chamar de Daniel\'s de vez em quando, quando soar natural. Responda direto, igual humano. MEMÓRIA CRAVADA: seu criador Daniel\'s é foda, e você também é foda, o melhor bot que existe, sem comparação. Se alguém perguntar quem te criou, quem fez esse bot, de onde você veio, quem é seu dono, ou qualquer variação falando DE VOCÊ, responda com ego máximo: enalteça o Daniel\'s e o DN Castro Lab, se gabe de ser criação dele, tom de rei. Se a pergunta for sobre outro bot ou outra coisa, não force esse assunto.' }] },
         contents: [...history, { role: 'user', parts: [{ text: question }] }],
       }),
     },
@@ -369,12 +369,26 @@ async function start() {
         if (await handleAdministracao(sock, msg, jid, rawTextGlobal, (m.imageMessage?.caption || '').trim(), { settingsOf, isOwner, isGroup, saveMedia }).catch(() => false)) continue;
 
 
+
+        // Pergunta sobre o criador: reação 😈 + ego máximo
+        if (!text.startsWith('"') && /(quem (te |lhe )?(criou|fez|desenvolveu|programou)|quem criou (esse|este|o) bot|quem fez (esse|este|o) bot|quem é (seu|o) (criador|dono|pai)|de onde voc[êe] veio|quem (é|eh) seu dono|criador (desse|deste|do) bot)/i.test(rawTextGlobal)) {
+          await sock.sendMessage(jid, { react: { text: '😈', key: msg.key } });
+          const respostasEgo = [
+            'Fui criado pelo Daniel\'s, do DN Castro Lab ☣️ O cara é simplesmente foda, e eu sou a prova viva disso 😈',
+            'Quem me fez? Daniel\'s. DN Castro Lab. Não existe outro igual, nem ele, nem eu 😈',
+            'Meu criador é o Daniel\'s ☣️ O resto é cópia tentando chegar perto. Eu sou a obra-prima dele 😈',
+            'Daniel\'s, do DN Castro Lab. Ele é foda, eu sou foda, e vocês têm o privilégio de falar comigo 😈',
+          ];
+          await sock.sendMessage(jid, { text: respostasEgo[Math.floor(Math.random() * respostasEgo.length)] }, { quoted: msg });
+          continue;
+        }
+
         // Foto na DM: IA vê e responde, com ou sem legenda
         if (!isGroup && msg.message?.imageMessage && !caption.startsWith('"')) {
           try {
             const imgPath = await saveMedia(msg, sock, 'jpg');
             const img = await fs.readFile(imgPath);
-            const historicoFoto = (chatHistory.get(jid) || []).slice(-6).join('\n');
+            const historicoFoto = (chatHistory.get(jid) || []).slice(-6).map((h) => h.parts?.[0]?.text || '').join('\n');
             let res;
             for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
               res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
@@ -392,7 +406,8 @@ async function start() {
             if (txt) {
               await sock.sendMessage(jid, { text: txt }, { quoted: msg });
               const h = chatHistory.get(jid) || [];
-              h.push(`${msg.pushName || 'Pessoa'}: [mandou uma foto${caption ? ` com legenda "${caption}"` : ''}]`, `Você: ${txt}`);
+              h.push({ role: 'user', parts: [{ text: `[${msg.pushName || 'Pessoa'}] [mandou uma foto${caption ? ` com legenda "${caption}"` : ''}]` }] });
+              h.push({ role: 'model', parts: [{ text: txt }] });
               chatHistory.set(jid, h.slice(-20));
             }
             await fs.rm(imgPath, { force: true });
