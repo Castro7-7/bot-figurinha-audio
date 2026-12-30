@@ -65,10 +65,19 @@ export async function handleUtilidades(sock, msg, jid, textoBruto, helpers) {
       await send('⏳ Baixando, peraí...');
       const destino = path.join(tmp, 'dl-' + Date.now() + (ehVideo || lower.startsWith('"baixar') ? '.mp4' : '.mp3'));
       const fonte = /^https?:\/\//.test(pedido) ? pedido : `ytsearch1:${pedido}`;
+      const base = ['--js-runtimes', 'node', '--extractor-args', 'youtube:player_client=android,ios,web', '--no-playlist', '--max-filesize', '60M'];
       const args = ehVideo || lower.startsWith('"baixar')
-        ? ['-f', 'mp4[height<=720]/best[height<=720]/best', '--max-filesize', '60M', '-o', destino, fonte]
-        : ['-x', '--audio-format', 'mp3', '--max-filesize', '60M', '-o', destino, fonte];
-      await run('yt-dlp', args, { timeout: 180000 });
+        ? [...base, '-f', 'mp4[height<=720]/best[height<=720]/best', '-o', destino, fonte]
+        : [...base, '-x', '--audio-format', 'mp3', '-o', destino, fonte];
+      try {
+        await run('yt-dlp', args, { timeout: 180000 });
+      } catch (e1) {
+        console.error('download tentativa 1:', e1.message.slice(0, 300));
+        const args2 = ehVideo || lower.startsWith('"baixar')
+          ? ['--no-playlist', '-f', 'best[height<=480]/best', '-o', destino, fonte]
+          : ['--no-playlist', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '-o', destino, fonte];
+        await run('yt-dlp', args2, { timeout: 180000 });
+      }
       if (ehVideo || lower.startsWith('"baixar')) {
         await sock.sendMessage(jid, { video: { url: destino } }, { quoted: msg });
       } else {
