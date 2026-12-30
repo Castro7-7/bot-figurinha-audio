@@ -1,5 +1,6 @@
 // Mecânicas do grupo: moedas, loja, duelo, missões, roubo, caixa surpresa, casamento
 import { nivelDe } from './xp.js';
+import sharp from 'sharp';
 
 const pendentes = new Map(); // grupo:alvo -> { tipo, de, valor, nomeDe }
 const roubos = new Map(); // grupo:user -> timestamp
@@ -44,6 +45,41 @@ export function iniciaTimerCaixa(sock, xpColRef) {
   }, 10 * 60 * 1000);
 }
 
+async function vitrineLoja(moedas) {
+  const itens = [
+    { n: '1', emoji: '👑', nome: 'Título personalizado', desc: 'Aparece no seu perfil', preco: '500', cor: '#ffc93c' },
+    { n: '2', emoji: '🎁', nome: 'Caixa misteriosa', desc: 'Pode vir de 10 a 500 moedas', preco: '100', cor: '#ff3c78' },
+    { n: '3', emoji: '⬆️', nome: '+100 XP', desc: 'Sobe de nível mais rápido', preco: '200', cor: '#38b6ff' },
+    { n: '4', emoji: '🛡️', nome: 'Escudo anti-roubo', desc: 'Protege suas moedas por 24h', preco: '300', cor: '#2ee59d' },
+  ];
+  let cards = '';
+  itens.forEach((it, i) => {
+    const x = 50 + (i % 2) * 470, y = 190 + Math.floor(i / 2) * 240;
+    cards += `<rect x="${x}" y="${y}" width="430" height="210" rx="24" fill="#ffffff" opacity="0.06"/>
+    <rect x="${x}" y="${y}" width="430" height="210" rx="24" fill="none" stroke="${it.cor}" stroke-width="3" opacity="0.85"/>
+    <circle cx="${x + 42}" cy="${y + 42}" r="26" fill="${it.cor}"/>
+    <text x="${x + 42}" y="${y + 53}" font-size="30" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.n}</text>
+    <text x="${x + 215}" y="${y + 92}" font-size="64" text-anchor="middle">${it.emoji}</text>
+    <text x="${x + 215}" y="${y + 140}" font-size="31" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">${it.nome}</text>
+    <text x="${x + 215}" y="${y + 172}" font-size="23" font-family="sans-serif" fill="#c9c9da" text-anchor="middle">${it.desc}</text>
+    <rect x="${x + 150}" y="${y + 180}" width="130" height="24" rx="12" fill="${it.cor}"/>
+    <text x="${x + 215}" y="${y + 198}" font-size="19" font-family="sans-serif" font-weight="bold" fill="#0a0a12" text-anchor="middle">${it.preco} moedas</text>`;
+  });
+  const svg = `<svg width="1000" height="760" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1030"/><stop offset="1" stop-color="#0a0616"/></linearGradient>
+  <radialGradient id="halo" cx="0.5" cy="0.1" r="0.6"><stop offset="0" stop-color="#b45cff" stop-opacity="0.35"/><stop offset="1" stop-color="#b45cff" stop-opacity="0"/></radialGradient>
+  <pattern id="tex" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="26" stroke="#ffffff" stroke-width="1" opacity="0.05"/></pattern>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <rect width="1000" height="760" fill="url(#bg)"/><rect width="1000" height="760" fill="url(#tex)"/><rect width="1000" height="760" fill="url(#halo)"/>
+  <rect x="10" y="10" width="980" height="740" rx="28" fill="none" stroke="#b45cff" stroke-width="4"/>
+  <text x="500" y="92" font-size="62" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" filter="url(#glow)">🛒 LOJA DN</text>
+  <text x="500" y="140" font-size="30" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Você tem ${moedas} moedas 🪙 · compre com #comprar + número</text>
+  ${cards}
+  <text x="500" y="722" font-size="24" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
 function mencionado(msg) {
   const ctx = msg.message?.extendedTextMessage?.contextInfo;
   return ctx?.mentionedJid?.[0] || null;
@@ -58,37 +94,39 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
 
   if (text === '#loja') {
     const d = await doc();
-    await send(
-      `🛒 *LOJA DN* — você tem ${d?.moedas || 0} moedas 🪙\n\n` +
-      `1️⃣ *#comprar titulo* + texto — 500 🪙\nTítulo personalizado no seu perfil\n\n` +
-      `2️⃣ *#comprar caixa* — 100 🪙\nCaixa misteriosa: pode vir de 10 a 500 moedas\n\n` +
-      `3️⃣ *#comprar xp* — 200 🪙\n+100 XP na hora`,
-    );
+    const img = await vitrineLoja(d?.moedas || 0);
+    await sock.sendMessage(jid, { image: img, caption: 'Compre com #comprar 1, 2, 3 ou 4. Título: #comprar 1 Seu Título' }, { quoted: msg });
     return true;
   }
 
   if (text.startsWith('#comprar')) {
     const d = await doc();
     const moedas = d?.moedas || 0;
-    if (text.startsWith('#comprar titulo')) {
-      const titulo = rawText.replace(/^#comprar titulo\s*/i, '').trim().slice(0, 30);
+    if (text.startsWith('#comprar titulo') || text.startsWith('#comprar 1')) {
+      const titulo = rawText.replace(/^#comprar (titulo|1)\s*/i, '').trim().slice(0, 30);
       if (!titulo) { await send('Manda assim: #comprar titulo Rei da Resenha'); return true; }
       if (moedas < 500) { await send(`Kkkkk pobre. Título custa 500, você tem ${moedas} 🪙`); return true; }
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: -500 }, $set: { titulo } }, { upsert: true });
       await send(`👑 Título comprado: *${titulo}*. Aparece no seu #perfil.`);
       return true;
     }
-    if (text === '#comprar caixa') {
+    if (text === '#comprar caixa' || text === '#comprar 2') {
       if (moedas < 100) { await send(`Caixa custa 100, você tem ${moedas} 🪙`); return true; }
       const premio = 10 + Math.floor(Math.random() * 491);
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: premio - 100 } }, { upsert: true });
       await send(premio >= 100 ? `🎁 Abriu a caixa e veio *${premio} moedas*! Lucrou ${premio - 100} 🤑` : `🎁 Veio só ${premio} moedas... perdeu ${100 - premio}. Casa sempre vence 😂`);
       return true;
     }
-    if (text === '#comprar xp') {
+    if (text === '#comprar xp' || text === '#comprar 3') {
       if (moedas < 200) { await send(`XP custa 200, você tem ${moedas} 🪙`); return true; }
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: -200, xp: 100 } }, { upsert: true });
       await send('⬆️ +100 XP comprado!');
+      return true;
+    }
+    if (text === '#comprar 4' || text === '#comprar escudo') {
+      if (moedas < 300) { await send(`Escudo custa 300, você tem ${moedas} 🪙`); return true; }
+      await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: -300 }, $set: { escudoAte: Date.now() + 24 * 3600000 } }, { upsert: true });
+      await send('🛡️ Escudo ativado por 24 horas. Ninguém rouba suas moedas.');
       return true;
     }
     await send('Item não existe. Manda #loja e escolhe direito 😂');
@@ -196,6 +234,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     roubos.set(key, Date.now());
     const vitima = await xpCol.findOne({ groupJid: jid, userJid: alvo });
     if (!vitima?.moedas) { await send('Roubar pobre é feio. Essa pessoa não tem moeda 😂'); return true; }
+    if (vitima.escudoAte && vitima.escudoAte > Date.now()) { await send('🛡️ Essa pessoa tá com escudo anti-roubo. Roubo falhou 😂'); return true; }
     if (Math.random() < 0.4) {
       const roubo = Math.max(1, Math.floor(vitima.moedas * (0.1 + Math.random() * 0.1)));
       await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $inc: { moedas: -roubo } });
