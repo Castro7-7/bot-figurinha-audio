@@ -53,6 +53,7 @@ function quotedMedia(msg) {
 // IA que responde perguntas (Gemini, plano gratuito). Precisa da variável
 // GEMINI_API_KEY no Render; sem ela, o bot avisa que não está configurada.
 const chatHistory = new Map();
+const greetCooldown = new Map();
 async function askAI(question, jid) {
   const history = chatHistory.get(jid) || [];
   const key = process.env.GEMINI_API_KEY;
@@ -274,7 +275,9 @@ async function start() {
         // Interação autônoma em grupo, com chance pequena pra não encher o saco
         if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('#')) {
           const greet = rawTextGlobal.toLowerCase().match(/\b(bom dia|boa tarde|boa noite|oi|olá|ola|eai|e aí)\b/);
-          if (greet && Math.random() < 0.25) {
+          const lastGreet = greetCooldown.get(jid) || 0;
+          if (greet && Date.now() - lastGreet > 10 * 60 * 1000 && Math.random() < 0.25) {
+            greetCooldown.set(jid, Date.now());
             const hour = new Date().getHours();
             const opts = greet[1].includes('dia')
               ? ['bom dia linda.', 'Bom diaa, dormiu bem?', 'bom diaa ☀️', 'opa, bom dia', 'bom dia, acordou cedo hein']
@@ -283,7 +286,12 @@ async function start() {
                 : greet[1].includes('noite')
                   ? ['boa noitee 🌙', 'boa noite, já vai dormir?', 'opa, boa noite']
                   : ['oii', 'eaii', 'opa', 'fala tu'];
-            await sock.sendMessage(jid, { text: opts[Math.floor(Math.random() * opts.length)] }, { quoted: msg });
+            const greetText = opts[Math.floor(Math.random() * opts.length)];
+            await sock.sendMessage(jid, { text: greetText }, { quoted: msg });
+            const h = chatHistory.get(jid) || [];
+            h.push({ role: 'user', parts: [{ text: `[${msg.pushName || 'alguém'}] ${rawTextGlobal}` }] });
+            h.push({ role: 'model', parts: [{ text: greetText }] });
+            chatHistory.set(jid, h.slice(-20));
             continue;
           }
           // Reação ocasional a mensagem engraçada/zoação
@@ -305,7 +313,9 @@ async function start() {
         const rawText = (m.conversation || m.extendedTextMessage?.text || '').trim();
         console.log('msg', { isGroup, mentioned, repliedToBot, botNums, mentionedJid: ctxInfo?.mentionedJid, participant: ctxInfo?.participant, text: rawText.slice(0, 40) });
         if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('#') && !rawText.startsWith('!')) {
-          const question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
+          let question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
+          const quotedBotText = ctxInfo?.quotedMessage?.conversation || ctxInfo?.quotedMessage?.extendedTextMessage?.text;
+          if (repliedToBot && quotedBotText) question = `(respondendo à sua mensagem: "${quotedBotText}") ${question}`;
           const answer = await askAI(`[${msg.pushName || 'alguém'}] ${question}`, jid).catch(() => null);
           const fallback = answer === 'SEM_CHAVE'
             ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
