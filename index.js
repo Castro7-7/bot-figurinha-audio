@@ -368,6 +368,37 @@ async function start() {
         if (isGroup && await moderacao(sock, msg, jid, rawTextGlobal, { settingsOf, isOwner }).catch(() => false)) continue;
         if (await handleAdministracao(sock, msg, jid, rawTextGlobal, (m.imageMessage?.caption || '').trim(), { settingsOf, isOwner, isGroup, saveMedia }).catch(() => false)) continue;
 
+
+        // Foto na DM: IA vê e responde, com ou sem legenda
+        if (!isGroup && msg.message?.imageMessage && !caption.startsWith('"')) {
+          try {
+            const imgPath = await saveMedia(msg, sock, 'jpg');
+            const img = await fs.readFile(imgPath);
+            const historicoFoto = (chatHistory.get(jid) || []).slice(-6).join('\n');
+            let res;
+            for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
+              res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [
+                  { text: `Você é o DN BOT, do DN Castro Lab, conversando no WhatsApp igual humano brasileiro, arrogante e engraçado. A pessoa te mandou essa foto na conversa privada${caption ? ` com a legenda: "${caption}"` : ' sem legenda nenhuma'}. Olhe a foto de verdade e responda reagindo ao que viu${caption ? ', levando a legenda em conta junto' : ''}. Se for pergunta na legenda, responda certo primeiro. Tom duplo e instável: com menina um pouco mais gentil e divertido, com homem mais seco e zoando, mas nem sempre. Nunca cite o nome da pessoa. Máximo 3 frases curtas, pode usar emoji de vez em quando.${historicoFoto ? `\nConversa recente:\n${historicoFoto}` : ''}` },
+                  { inlineData: { mimeType: 'image/jpeg', data: img.toString('base64') } },
+                ] }] }),
+              });
+              if (res.ok || res.status !== 503) break;
+              await new Promise((r) => setTimeout(r, 2000));
+            }
+            const data = await res.json();
+            const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim();
+            if (txt) {
+              await sock.sendMessage(jid, { text: txt }, { quoted: msg });
+              pushHistory(jid, `${msg.pushName || 'Pessoa'}: [mandou uma foto${caption ? ` com legenda "${caption}"` : ''}]`);
+              pushHistory(jid, `Você: ${txt}`);
+            }
+            await fs.rm(imgPath, { force: true });
+          } catch (e) { console.error('foto DM:', e.message); }
+          continue;
+        }
+
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
           : (text.startsWith('"analisar') && quotedMedia(msg)?.message?.imageMessage ? quotedMedia(msg) : null);
