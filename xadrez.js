@@ -109,7 +109,7 @@ async function sincronizar() {
     const d = await r.json();
     meuLado = d.lado; nome1 = d.p1; nome2 = d.p2;
     document.getElementById('assistindo').textContent = '👀 ' + d.espectadores + ' assistindo';
-    if (meuLado) document.getElementById('codigo').remove();
+    if (meuLado) document.getElementById('codigo')?.remove();
     if (d.fen !== jogo.fen()) { jogo.load(d.fen); tempos = d.tempos; selecionada = null; }
     desenhar();
   } catch {}
