@@ -104,7 +104,11 @@ const params = new URLSearchParams(location.search);
 const sala = params.get('sala') || '';
 let chave = params.get('chave') || '';
 const clienteId = Math.random().toString(36).slice(2);
-document.getElementById('btn-cod').onclick = () => { chave = document.getElementById('cod').value.trim(); sincronizar(); };
+document.getElementById('btn-cod').onclick = async () => {
+  chave = document.getElementById('cod').value.trim();
+  await sincronizar();
+  if (!meuLado) document.getElementById('status').textContent = '❌ Código errado ou sala expirada. Confere o código do privado.';
+};
 const jogo = new Chess();
 let meuLado = null;
 let nome1 = 'Jogador 1', nome2 = 'Jogador 2';
@@ -149,7 +153,10 @@ function atualizarStatus() {
   if (!meuLado) { statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — você está assistindo. Jogador, digita seu código.'; return; }
   if (jogo.in_checkmate()) { if (meuLado && jogo.turn() !== meuLado) avisarFim('mate'); return; }
   if (jogo.in_draw() || jogo.in_stalemate()) { if (meuLado) avisarFim('empate'); return; }
-  if (!comecou) { statusEl.textContent = '⏳ ESPERANDO OPONENTE entrar...'; return; }
+  if (!comecou) {
+    statusEl.textContent = meuLado ? '⏳ ESPERANDO OPONENTE entrar...' : '👀 Você está assistindo. Jogador? Digita seu código acima.';
+    return;
+  }
   if (ofertaEmpate && ofertaEmpate !== meuLado) {
     statusEl.innerHTML = 'O oponente ofereceu empate. <button onclick="avisarFim(\'empate\')" style="background:#a855f7;color:#fff;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">Aceitar</button>';
     return;
