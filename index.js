@@ -1228,7 +1228,8 @@ async function start() {
             '🪢 *"forca* — jogo da forca\n' +
             '🔤 *"anagrama* — desembaralhe a palavra\n' +
             '❌ *"velha @pessoa* — jogo da velha\n' +
-            '♟️ *"xadrez @pessoa* — xadrez online com link\n' +
+            '♟️ *"xadrez @pessoa* — xadrez online (3/5/10/15min)\n' +
+            '💰 *"xadrez apostado valor @pessoa* — valendo moedas\n' +
             '✂️ *"ppt pedra/papel/tesoura* — contra o bot\n' +
             '🏳️ *"bandeira* — adivinhe o país\n' +
             '🧮 *"matematica* — conta rápida\n' +
