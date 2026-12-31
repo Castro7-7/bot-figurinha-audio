@@ -96,7 +96,20 @@ export async function handleUtilidades(sock, msg, jid, textoBruto, helpers) {
     if (lower.startsWith('"imagina') || lower.startsWith('"imagem') || lower.startsWith('"imagine')) {
       if (!arg) { await send('Manda: "imagina um gol rebaixado na lua'); return true; }
       await send('🎨 Criando, peraí...');
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(arg)}?width=1024&height=1024&nologo=true&seed=${Date.now() % 100000}`;
+      let prompt = arg;
+      const keyImg = process.env.GEMINI_API_KEY;
+      if (keyImg) {
+        try {
+          const rAi = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${keyImg}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: `Transforme esse pedido em um prompt de geração de imagem em INGLÊS, detalhado e preciso, mantendo EXATAMENTE o que a pessoa pediu, sem adicionar nem tirar elementos. Descreva sujeito, ação, cenário, estilo, iluminação e composição. Se o pedido tiver texto pra aparecer na imagem, mantenha o texto exato entre aspas. Responda SÓ com o prompt, nada mais. Pedido: ${arg}` }] }] }),
+          });
+          const dAi = await rAi.json();
+          const t = dAi?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim();
+          if (t) prompt = t.slice(0, 800);
+        } catch {}
+      }
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&model=flux&nologo=true&enhance=false&seed=${Date.now() % 100000}`;
       const r = await fetch(url);
       if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image')) {
         await send('O gerador tá no limite agora. Tenta de novo daqui a pouco.');
