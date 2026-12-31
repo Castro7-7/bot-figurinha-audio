@@ -681,8 +681,8 @@ async function start() {
               '👥 *"grupos* — grupos onde o bot está\n' +
               '🏆 *"topgeral* — maiores XP de todos os grupos\n' +
               '📢 *"aviso* texto — manda aviso em todos os grupos\n' +
-              '🪙 *"darmoedas* @pessoa valor\n' +
-              '⭐ *"darxp* @pessoa valor\n' +
+              '🪙 *"darmoedas* valor — pra você; @pessoa valor pra outro\n' +
+              '⭐ *"darxp* valor — pra você; @pessoa valor pra outro\n' +
               '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
               '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n' +
               '🗑️ *"del* marcando mensagem do bot — apaga ela\n' +
@@ -738,9 +738,9 @@ async function start() {
 
 
         if ((text.startsWith('"darmoedas') || text.startsWith('"darxp')) && isOwner(msg) && xpCol) {
-          const alvo = m.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+          const alvo = m.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg.key.participant || jid;
           const valor = parseInt((rawTextGlobal.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10);
-          if (!alvo || !valor) { await sock.sendMessage(jid, { text: 'Manda assim: "darmoedas @pessoa 100' }, { quoted: msg }); continue; }
+          if (!valor) { await sock.sendMessage(jid, { text: 'Manda assim: "darmoedas 100 pra você, ou "darmoedas @pessoa 100' }, { quoted: msg }); continue; }
           const campo = text.startsWith('"darmoedas') ? 'moedas' : 'xp';
           await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $inc: { [campo]: valor } }, { upsert: true });
           await sock.sendMessage(jid, { text: `Pronto: +${valor} ${campo} pra @${alvo.split('@')[0]}`, mentions: [alvo] }, { quoted: msg });
