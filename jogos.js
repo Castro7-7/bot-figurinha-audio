@@ -89,6 +89,20 @@ export async function handleJogos(sock, msg, jid, textoBruto, helpers) {
     await send('🏆 *Rank dos jogos*\n\n' + linhas.join('\n'), lista.map(([k]) => k.split(':')[1]));
     return true;
   }
+
+  if (lower.startsWith('"xadrez')) {
+    const mencionados = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+    if (!mencionados.length) { await send('Marca quem você quer enfrentar: "xadrez @pessoa'); return true; }
+    const sala = Math.random().toString(36).slice(2, 10);
+    const p1 = encodeURIComponent(msg.pushName || 'Jogador 1');
+    const p2 = encodeURIComponent('@' + mencionados[0].split('@')[0]);
+    const link = `https://castro7-7.github.io/PAINEL/xadrez.html?sala=${sala}&p1=${p1}&p2=${p2}`;
+    await sock.sendMessage(jid, {
+      text: `♟️ *DESAFIO DE XADREZ*\n\n@${mencionados[0].split('@')[0]}, você foi desafiado!\n\nOs dois entram no link, um escolhe brancas e o outro pretas. 10 minutos pra cada um no relógio.\n\n${link}`,
+      mentions: mencionados,
+    }, { quoted: msg });
+    return true;
+  }
   if (lower.startsWith('"ppt')) {
     const escolha = semAcento(arg);
     const opcoes = ['pedra', 'papel', 'tesoura'];
