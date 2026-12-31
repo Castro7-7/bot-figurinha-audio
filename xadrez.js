@@ -12,7 +12,7 @@ export function criarSalaXadrez(nome1, nome2) {
   const chave2 = crypto.randomBytes(16).toString('hex');
   salas.set(sala, {
     fen: FEN_INICIAL, tempos: { w: 600, b: 600 },
-    p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(),
+    p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(), espectadores: new Map(),
   });
   // Limpa salas com mais de 6 horas
   for (const [id, s] of salas) if (Date.now() - s.criadoEm > 6 * 60 * 60 * 1000) salas.delete(id);
@@ -51,6 +51,8 @@ const PAGINA = `<!DOCTYPE html>
 <body>
 <h1>♟️ Xadrez — DN Castro Lab ☣️</h1>
 <div id="status">Conectando...</div>
+<div id="assistindo" style="font-size:14px;color:#9a8fb5"></div>
+<div id="codigo" style="display:flex;gap:8px"><input id="cod" placeholder="Código de jogador" style="background:#1a1a24;color:#eee;border:1px solid #333;border-radius:10px;padding:9px 12px"><button id="btn-cod" style="background:#a855f7;color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer">Sou jogador</button></div>
 <div id="relogios">
   <div class="relogio" id="rel-b">♔ 10:00</div>
   <div class="relogio" id="rel-p">♚ 10:00</div>
@@ -91,7 +93,7 @@ function desenhar() {
 }
 function atualizarStatus() {
   if (fim) return;
-  if (!meuLado) { statusEl.textContent = 'Link inválido ou partida encerrada.'; return; }
+  if (!meuLado) { statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — você está assistindo. Jogador, digita seu código.'; return; }
   if (jogo.in_checkmate()) { statusEl.textContent = 'Xeque-mate! ' + (jogo.turn() === 'w' ? nome2 : nome1) + ' venceu 🏆'; fim = true; return; }
   if (jogo.in_draw() || jogo.in_stalemate()) { statusEl.textContent = 'Empate!'; fim = true; return; }
   const vez = jogo.turn() === meuLado ? 'Sua vez' : 'Vez do oponente';
@@ -99,10 +101,12 @@ function atualizarStatus() {
 }
 async function sincronizar() {
   try {
-    const r = await fetch('/xadrez/estado?sala=' + sala + '&chave=' + chave);
+    const r = await fetch('/xadrez/estado?sala=' + sala + '&chave=' + chave + '&cliente=' + clienteId);
     if (!r.ok) { meuLado = null; desenhar(); return; }
     const d = await r.json();
     meuLado = d.lado; nome1 = d.p1; nome2 = d.p2;
+    document.getElementById('assistindo').textContent = '👀 ' + d.espectadores + ' assistindo';
+    if (meuLado) document.getElementById('codigo').remove();
     if (d.fen !== jogo.fen()) { jogo.load(d.fen); tempos = d.tempos; selecionada = null; }
     desenhar();
   } catch {}
@@ -156,10 +160,13 @@ export function handleXadrezHttp(req, res) {
   }
   if (url.pathname === '/xadrez/estado') {
     const s = salas.get(url.searchParams.get('sala'));
-    const lado = s && ladoDaChave(s, url.searchParams.get('chave'));
-    if (!lado) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end('{"erro":"sem acesso"}'); return true; }
+    if (!s) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"erro":"sala nao existe"}'); return true; }
+    const lado = ladoDaChave(s, url.searchParams.get('chave'));
+    const cliente = url.searchParams.get('cliente');
+    if (cliente && !lado) s.espectadores.set(cliente, Date.now());
+    for (const [id, t] of s.espectadores) if (Date.now() - t > 10000) s.espectadores.delete(id);
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado }));
+    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado, espectadores: s.espectadores.size }));
     return true;
   }
   if (url.pathname === '/xadrez/mover' && req.method === 'POST') {
