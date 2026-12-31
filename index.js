@@ -183,6 +183,7 @@ let xpCol = null;
 let faturaCol = null;
 let legadoCol = null;
 let timerTemporada = null;
+let temporadaRodando = false; // trava: virada nunca roda em paralelo consigo mesma
 const xpCooldown = new Map();
 if (process.env.MONGODB_URI) {
   const client = new MongoClient(process.env.MONGODB_URI);
@@ -237,12 +238,19 @@ async function gainXp(sock, groupJid, msg) {
   const moedasGain = 2 + Math.floor(Math.random() * 4);
   const missaoMsgs = (doc?.missaoDia === today ? doc.missaoMsgs || 0 : 0) + 1;
   const mesAtual = new Date().toISOString().slice(0, 7);
+  const virouMes = !!(doc?.mesRef && doc.mesRef !== mesAtual);
   const xpMes = (doc?.mesRef === mesAtual ? doc.xpMes || 0 : 0) + gain;
+  // Se a pessoa falar no primeiro minuto do mês novo, antes do timer da
+  // temporada rodar, o XP do mês anterior fica guardado em mesRefAnt/xpMesAnt
+  // pro pódio ainda enxergar. Sem isso, o campeão podia sumir do pódio.
+  const preservaAnterior = virouMes && (doc.xpMes || 0) > 0
+    ? { mesRefAnt: doc.mesRef, xpMesAnt: doc.xpMes }
+    : {};
   const missaoCompleta = missaoMsgs >= 20 && doc?.missaoFeita !== today;
   await xpCol.updateOne(
     { groupJid, userJid },
     {
-      $set: { xp: xp + (missaoCompleta ? 50 : 0), name: msg.pushName || doc?.name || '', streak, lastDay: today, missaoDia: today, missaoMsgs, mesRef: mesAtual, xpMes, ...(missaoCompleta ? { missaoFeita: today } : {}) },
+      $set: { xp: xp + (missaoCompleta ? 50 : 0), name: msg.pushName || doc?.name || '', streak, lastDay: today, missaoDia: today, missaoMsgs, mesRef: mesAtual, xpMes, ...preservaAnterior, ...(missaoCompleta ? { missaoFeita: today } : {}) },
       $inc: { mensagens: 1, moedas: moedasGain + (missaoCompleta ? 100 : 0) },
     },
     { upsert: true },
@@ -334,33 +342,62 @@ async function start() {
           await xpCol.updateOne({ _id: v._id }, { $unset: { bannerKey: '', bannerEm: '' } }).catch(() => {});
         }
         // Temporada: virou o mês, coroa o campeão e zera só a contagem do mês
-        const mesAgora = new Date().toISOString().slice(0, 7);
-        const antigos = await xpCol.find({ mesRef: { $exists: true, $ne: mesAgora }, xpMes: { $gt: 0 } }).toArray().catch(() => []);
-        if (antigos.length) {
-          const porGrupo = {};
-          for (const d of antigos) (porGrupo[d.groupJid] = porGrupo[d.groupJid] || []).push(d);
-          const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-          for (const [grupo, docs] of Object.entries(porGrupo)) {
-            const top3 = docs.sort((a, b) => b.xpMes - a.xpMes).slice(0, 3);
-            const campeao = top3[0];
-            const mesNome = meses[parseInt(campeao.mesRef.slice(5, 7), 10) - 1];
-            const mesAtualNome = meses[new Date().getMonth()];
-            await xpCol.updateOne({ _id: campeao._id }, { $set: { tituloTemporada: `👑 Rei de ${mesNome}` } }).catch(() => {});
-            const fotos = await Promise.all(top3.map(async (d) => {
-              try {
-                const url = await sock.profilePictureUrl(d.userJid, 'image');
-                const r = await fetch(url);
-                return Buffer.from(await r.arrayBuffer()).toString('base64');
-              } catch { return null; }
-            }));
-            const img = await podioTemporada(top3, mesNome, mesAtualNome, fotos);
-            await sock.sendMessage(grupo, {
-              image: img,
-              caption: `🏆 *FIM DA TEMPORADA DE ${mesNome.toUpperCase()}*\n\n@${campeao.userJid.split('@')[0]} é o *👑 Rei de ${mesNome}*, com ${campeao.xpMes} XP no mês! Nova temporada começou 🔥`,
-              mentions: [campeao.userJid],
-            }).catch(() => {});
+        if (!temporadaRodando) {
+          temporadaRodando = true;
+          try {
+            const mesAgora = new Date().toISOString().slice(0, 7);
+            const brutos = await xpCol.find({ $or: [
+              { mesRef: { $exists: true, $ne: mesAgora }, xpMes: { $gt: 0 } },
+              { mesRefAnt: { $exists: true, $ne: mesAgora }, xpMesAnt: { $gt: 0 } },
+            ] }).toArray().catch(() => []);
+            // Normaliza: quem já falou no mês novo entra com o XP guardado do mês anterior
+            const antigos = brutos.map((d) => (d.mesRefAnt && d.mesRefAnt !== mesAgora && (d.xpMesAnt || 0) > 0)
+              ? { ...d, mesRef: d.mesRefAnt, xpMes: d.xpMesAnt }
+              : d);
+            if (antigos.length) {
+              const porGrupo = {};
+              for (const d of antigos) (porGrupo[d.groupJid] = porGrupo[d.groupJid] || []).push(d);
+              const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+              for (const [grupo, docs] of Object.entries(porGrupo)) {
+                try {
+                  const top3 = docs.sort((a, b) => b.xpMes - a.xpMes).slice(0, 3);
+                  const campeao = top3[0];
+                  const mesNome = meses[parseInt(campeao.mesRef.slice(5, 7), 10) - 1];
+                  const mesAtualNome = meses[new Date().getMonth()];
+                  await xpCol.updateOne({ _id: campeao._id }, { $set: { tituloTemporada: `👑 Rei de ${mesNome}` } }).catch(() => {});
+                  const fotos = await Promise.all(top3.map(async (d) => {
+                    try {
+                      const url = await sock.profilePictureUrl(d.userJid, 'image');
+                      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+                      return Buffer.from(await r.arrayBuffer()).toString('base64');
+                    } catch { return null; }
+                  }));
+                  const img = await podioTemporada(top3, mesNome, mesAtualNome, fotos);
+                  await sock.sendMessage(grupo, {
+                    image: img,
+                    caption: `🏆 *FIM DA TEMPORADA DE ${mesNome.toUpperCase()}*\n\n@${campeao.userJid.split('@')[0]} é o *👑 Rei de ${mesNome}*, com ${campeao.xpMes} XP no mês! Nova temporada começou 🔥`,
+                    mentions: [campeao.userJid],
+                  });
+                  // Só zera/limpa depois que o pódio saiu neste grupo.
+                  // Se falhar, o próximo minuto tenta de novo só aqui, sem duplicar nos outros.
+                  await xpCol.updateMany(
+                    { groupJid: grupo, mesRef: { $ne: mesAgora } },
+                    { $set: { xpMes: 0, mesRef: mesAgora } },
+                  ).catch(() => {});
+                  await xpCol.updateMany(
+                    { groupJid: grupo, mesRefAnt: { $exists: true } },
+                    { $unset: { mesRefAnt: '', xpMesAnt: '' } },
+                  ).catch(() => {});
+                } catch (e) {
+                  console.error('Temporada, grupo falhou, tenta no próximo minuto:', e.message);
+                }
+              }
+            }
+          } catch (e) {
+            console.error('Temporada:', e.message);
+          } finally {
+            temporadaRodando = false;
           }
-          await xpCol.updateMany({ mesRef: { $ne: mesAgora } }, { $set: { xpMes: 0, mesRef: mesAgora } }).catch(() => {});
         }
         const lojasVelhas = await xpCol.find({ lojaEm: { $lt: Date.now() - 5 * 60000 } }).toArray().catch(() => []);
         if (lojasVelhas.length) console.log('lojas pra apagar:', lojasVelhas.length);
