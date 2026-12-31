@@ -554,6 +554,55 @@ async function start() {
           continue;
         }
 
+
+        // "criar marcando figurinha sem som: IA escolhe som de meme que combina
+        if (text === '"criar') {
+          const q = quotedMedia(msg);
+          const qSticker = q?.message?.stickerMessage || q?.message?.audioStickerMessage?.message?.stickerMessage || q?.message?.audioStickerMessage?.stickerMessage;
+          if (!qSticker) {
+            await sock.sendMessage(jid, { text: 'Marca uma figurinha sem som e manda "criar que eu coloco um som que combina nela 🔊' }, { quoted: msg });
+            continue;
+          }
+          await sock.sendMessage(jid, { react: { text: '💅🏼', key: msg.key } });
+          try {
+            const webp = await saveMedia({ key: q.key, message: { stickerMessage: qSticker } }, sock, 'webp');
+            const png = webp.replace(/\.webp$/, '.png');
+            await execFileP('ffmpeg', ['-y', '-i', webp, '-frames:v', '1', png]);
+            const key = process.env.GEMINI_API_KEY;
+            let termo = 'vine boom';
+            if (key) {
+              const img = await fs.readFile(png);
+              const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [
+                  { text: 'Olhe essa figurinha de WhatsApp. Escolha UM som de meme famoso que combina perfeitamente com ela, pra buscar no MyInstants. Responda SÓ com o termo de busca em inglês, curto, tipo: vine boom, bruh, sad trombone, air horn, record scratch, dramatic chipmunk, fart, applause, crickets, fail sound, success, oh no, wow, laugh track, drum roll, police siren, cat meow, dog bark, explosion, magic sparkle, heartbeat, snoring, crying, scream. Só o termo, nada mais.' },
+                  { inlineData: { mimeType: 'image/png', data: img.toString('base64') } },
+                ] }] }),
+              });
+              const data = await r.json();
+              const t = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim().toLowerCase().replace(/[^a-z ]/g, '');
+              if (t) termo = t.slice(0, 40);
+            }
+            const busca = await fetch('https://www.myinstants.com/en/search/?name=' + encodeURIComponent(termo), { headers: { 'User-Agent': 'Mozilla/5.0' } });
+            const html = await busca.text();
+            const mp3Rel = html.match(/media\/sounds\/[^"]+\.mp3/)?.[0];
+            if (!mp3Rel) throw new Error('som nao achado: ' + termo);
+            const mp3Res = await fetch('https://www.myinstants.com/' + mp3Rel);
+            const mp3Path = path.join(TMP, 'criar-' + Date.now() + '.mp3');
+            await fs.writeFile(mp3Path, Buffer.from(await mp3Res.arrayBuffer()));
+            const oggPath = mp3Path.replace(/\.mp3$/, '.ogg');
+            await execFileP('ffmpeg', ['-y', '-i', mp3Path, '-t', '20', '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '64k', oggPath]);
+            await addStickerMetadata(webp);
+            await sock.sendMessage(jid, { sticker: { url: webp }, sound: { url: oggPath } }, { quoted: msg });
+            await fs.rm(webp, { force: true }); await fs.rm(png, { force: true });
+            await fs.rm(mp3Path, { force: true }); await fs.rm(oggPath, { force: true });
+          } catch (e) {
+            console.error('criar som:', e.message);
+            await sock.sendMessage(jid, { text: 'Não consegui achar um som pra essa figurinha. Tenta outra aí.' }, { quoted: msg });
+          }
+          continue;
+        }
+
         registrarSomSticker(sock, msg, saveMedia).catch(() => {});
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
@@ -1188,6 +1237,7 @@ async function start() {
             '🌤️ *"clima cidade* — clima agora\n' +
             '🧐 *"analisar* + foto — a IA é sincera\n' +
             '🎨 *"imagina texto* — IA cria uma imagem\n' +
+            '🔊 *"criar* + figurinha marcada — IA põe som nela\n' +
             '🌐 *"traduzir texto* — traduz\n' +
             '🎵 *"letra Artista - Música*\n' +
             '🎙️ *"efeito fina/grossa/robo/eco* marcando áudio\n' +
