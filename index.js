@@ -1714,5 +1714,5 @@ async function start() {
 }
 
 const port = process.env.PORT || 3000;
-http.createServer((req, res) => { if (handleXadrezHttp(req, res)) return; res.writeHead(200); res.end('bot online'); }).listen(port);
+http.createServer((req, res) => { if (req.url === '/ping') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; } if (handleXadrezHttp(req, res)) return; res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); }).listen(port);
 start();
