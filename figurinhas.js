@@ -5,6 +5,20 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { addStickerMetadata } from './convert.js';
 const run = promisify(execFile);
+const somCache = new Map();
+export async function registrarSomSticker(sock, msg, saveMedia) {
+  const m = msg.message || {};
+  const sticker = m.stickerMessage || m.audioStickerMessage?.message?.stickerMessage || m.audioStickerMessage?.stickerMessage;
+  const audio = sticker?.audioMessage || m.audioStickerMessage?.audioMessage;
+  if (!sticker?.directPath || !audio) return;
+  try {
+    const audioPath = await saveMedia({ key: msg.key, message: { audioMessage: audio } }, sock, 'ogg');
+    const buf = await fs.readFile(audioPath);
+    somCache.set(sticker.directPath.split('?')[0], buf);
+    await fs.rm(audioPath, { force: true });
+    console.log('Som de figurinha guardado:', somCache.size);
+  } catch (e) { console.error('guardar som:', e.message); }
+}
 const esc = (t) => String(t).replace(/[<>&"]/g, '');
 function quebra(texto, max) {
   const palavras = texto.split(/\s+/); const linhas = []; let atual = '';
@@ -114,7 +128,6 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
       } else {
         const nome = lower === '"clonar' ? 'DN Castro Lab ☣️' : (arg || 'DN Castro Lab ☣️');
         await addStickerMetadata(webpPath, nome, 'Feito por ' + (msg.pushName || 'DN Castro Lab') + '\n\n5542999479163');
-        console.log('CLONAR estrutura:', JSON.stringify(q.message, (k, v) => k === 'mediaKey' || k === 'fileSha256' || k === 'fileEncSha256' ? undefined : v).slice(0, 1500));
         const audioInner = stickerInner?.audioMessage || q.message.audioStickerMessage?.audioMessage || q.message.audioStickerMessage?.message?.stickerMessage?.audioMessage || q.message.audioMessage;
         if (audioInner) {
           try {
@@ -125,6 +138,11 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
             console.error('clonar som:', e.message, JSON.stringify(Object.keys(q.message.audioStickerMessage || {})));
             await enviarSticker(webpPath);
           }
+        } else if (stickerInner?.directPath && somCache.has(stickerInner.directPath.split('?')[0])) {
+          const audioPath = path.join(tmp, 'clonar-som-' + Date.now() + '.ogg');
+          await fs.writeFile(audioPath, somCache.get(stickerInner.directPath.split('?')[0]));
+          await sock.sendMessage(jid, { sticker: { url: webpPath }, sound: { url: audioPath } }, { quoted: msg });
+          await fs.rm(audioPath, { force: true });
         } else {
           await enviarSticker(webpPath);
         }

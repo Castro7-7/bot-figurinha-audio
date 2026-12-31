@@ -13,7 +13,7 @@ import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe, podioXp, podioTemporada } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
 import { handleQuiz } from './quiz.js';
-import { handleFigurinhas } from './figurinhas.js';
+import { handleFigurinhas, registrarSomSticker } from './figurinhas.js';
 import { handleBrincadeiras } from './brincadeiras.js';
 import { handleJogos } from './jogos.js';
 import { handleUtilidades, avisoAfk } from './utilidades.js';
@@ -526,6 +526,7 @@ async function start() {
           continue;
         }
 
+        registrarSomSticker(sock, msg, saveMedia).catch(() => {});
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
