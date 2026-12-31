@@ -1357,6 +1357,21 @@ async function start() {
           }
         }
 
+
+        // Privado: qualquer coisa que mandarem tem resposta, sem exceção
+        if (!isGroup) {
+          const chaves = Object.keys(m).filter((k) => !['protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage', 'messageContextInfo'].includes(k));
+          const rawAtual = (m.conversation || m.extendedTextMessage?.text || '').trim();
+          if (chaves.length && !rawAtual && !caption.startsWith('"')) {
+            const resposta = await askAI(`[sistema interno: a pessoa te mandou uma mensagem do tipo ${chaves.join(', ')} na conversa privada. Reaja do seu jeitão arrogante e egocêntrico, curto, máximo 2 frases, com coerência com o tipo de mensagem. Nunca repita resposta anterior.]`, jid).catch(() => null);
+            const textoFinal = resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
+              ? resposta
+              : ['Recebido. E aí, qual é a boa? 😌', 'Vi aqui. Manda a próxima 👀', 'Interessante... continua 😏'][Math.floor(Math.random() * 3)];
+            await sock.sendMessage(jid, { text: textoFinal }, { quoted: msg });
+            continue;
+          }
+        }
+
         // Pergunta pra IA: marcar o bot ou responder uma mensagem dele
         const botNums = [sock.user?.id, sock.user?.lid]
           .filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
