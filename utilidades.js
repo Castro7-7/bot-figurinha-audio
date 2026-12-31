@@ -92,6 +92,20 @@ export async function handleUtilidades(sock, msg, jid, textoBruto, helpers) {
       await fs.rm(destino, { force: true });
       return true;
     }
+
+    if (lower.startsWith('"imagina') || lower.startsWith('"imagem')) {
+      if (!arg) { await send('Manda: "imagina um gol rebaixado na lua'); return true; }
+      await send('🎨 Criando, peraí...');
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(arg)}?width=1024&height=1024&nologo=true&seed=${Date.now() % 100000}`;
+      const r = await fetch(url);
+      if (!r.ok || !(r.headers.get('content-type') || '').startsWith('image')) {
+        await send('O gerador tá no limite agora. Tenta de novo daqui a pouco.');
+        return true;
+      }
+      const buf = Buffer.from(await r.arrayBuffer());
+      await sock.sendMessage(jid, { image: buf, caption: `🎨 ${arg}` }, { quoted: msg });
+      return true;
+    }
     if (lower.startsWith('"ytsearch')) {
       const { stdout } = await run('yt-dlp', ['--flat-playlist', '--print', '%(title)s|%(webpage_url)s', `ytsearch5:${arg}`], { timeout: 60000 });
       const linhas = stdout.trim().split('\n').filter(Boolean).map((l, i) => {

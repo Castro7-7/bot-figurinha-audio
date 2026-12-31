@@ -1142,6 +1142,7 @@ async function start() {
             '🔎 *"ytsearch nome* — busca no YouTube\n' +
             '🌤️ *"clima cidade* — clima agora\n' +
             '🧐 *"analisar* + foto — a IA é sincera\n' +
+            '🎨 *"imagina texto* — IA cria uma imagem\n' +
             '🌐 *"traduzir texto* — traduz\n' +
             '🎵 *"letra Artista - Música*\n' +
             '🎙️ *"efeito fina/grossa/robo/eco* marcando áudio\n' +
