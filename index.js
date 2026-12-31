@@ -674,19 +674,19 @@ async function start() {
                 // Às vezes responde com figurinha meme de verdade
                 if (Math.random() < 0.4) {
                   try {
-                    const fontes = ['shitposting', 'MemesBrasil', 'ShitpostBR', 'dankmemes', 'shitposting'];
-                    let meme = null;
-                    for (let i = 0; i < 3 && !meme; i++) {
-                      const fonte = fontes[Math.floor(Math.random() * fontes.length)];
-                      const memeRes = await fetch('https://meme-api.com/gimme/' + fonte);
-                      const candidato = await memeRes.json();
-                      if (candidato?.url && !candidato.nsfw) meme = candidato;
-                    }
-                    if (!meme) throw new Error('sem meme');
-                    const imgRes = await fetch(meme.url);
-                    const imgBuf = Buffer.from(await imgRes.arrayBuffer());
+                    const termos = ['shitpost', 'shitposting', 'meme reaction', 'funny reaction', 'bruh', 'cringe', 'fail', 'laughing', 'angry meme', 'confused meme'];
+                    const termo = termos[Math.floor(Math.random() * termos.length)];
+                    const pagina = await fetch('https://tenor.com/search/' + encodeURIComponent(termo) + '-gifs', { headers: { 'User-Agent': 'Mozilla/5.0' } });
+                    const htmlTenor = await pagina.text();
+                    const gifs = [...new Set(htmlTenor.match(/media\.tenor\.com\/[^"]+\.gif/g) || [])];
+                    if (!gifs.length) throw new Error('sem gif');
+                    const gifUrl = 'https://' + gifs[Math.floor(Math.random() * Math.min(gifs.length, 20))];
+                    const gifRes = await fetch(gifUrl);
+                    const gifPath = path.join(TMP, 'meme-' + Date.now() + '.gif');
+                    await fs.writeFile(gifPath, Buffer.from(await gifRes.arrayBuffer()));
                     const respWebp = path.join(TMP, 'resp-' + Date.now() + '.webp');
-                    await sharp(imgBuf).resize(512, 512, { fit: 'cover' }).webp({ quality: 85 }).toFile(respWebp);
+                    await execFileP('ffmpeg', ['-y', '-i', gifPath, '-t', '6', '-vf', 'fps=12,scale=512:512:force_original_aspect_ratio=increase,crop=512:512', '-c:v', 'libwebp', '-quality', '70', '-loop', '0', respWebp]);
+                    await fs.rm(gifPath, { force: true });
                     await addStickerMetadata(respWebp);
                     await sock.sendMessage(jid, { sticker: { url: respWebp } }, { quoted: msg });
                     await fs.rm(respWebp, { force: true });
