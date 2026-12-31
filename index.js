@@ -8,7 +8,8 @@ import qrcode from 'qrcode-terminal';
 import pino from 'pino';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { videoToSoundSticker, mediaToSticker } from './convert.js';
+import { videoToSoundSticker, mediaToSticker, addStickerMetadata } from './convert.js';
+import sharp from 'sharp';
 import { useMongoAuthState } from './auth-mongo.js';
 import { bannerPerfil, nivelDe, patenteDe, podioXp, podioTemporada } from './xp.js';
 import { handleJogo, alimentaBarraCaixa, iniciaTimerCaixa } from './jogo.js';
@@ -428,7 +429,7 @@ async function start() {
             audioMessage: 'um áudio', documentMessage: 'um documento', pollCreationMessage: 'uma enquete',
             pollCreationMessageV3: 'uma enquete', contactMessage: 'um contato', contactsArrayMessage: 'contatos',
             locationMessage: 'uma localização', liveLocationMessage: 'uma localização ao vivo',
-            eventMessage: 'um evento', videoMessage: 'um vídeo', stickerMessage: 'uma figurinha',
+            eventMessage: 'um evento', videoMessage: 'um vídeo',
           };
           const tipoChave = Object.keys(tipos).find((k) => m[k]);
           const ehPix = JSON.stringify(m).toLowerCase().includes('pix');
@@ -557,8 +558,8 @@ async function start() {
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
-          // Chance pequena de reagir, pra não responder toda figurinha
-          if (Math.random() > 1 / 12) continue;
+          // No privado responde sempre; em grupo, chance pequena pra não encher
+          if (isGroup && Math.random() > 1 / 12) continue;
           try {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
@@ -567,7 +568,22 @@ async function start() {
             const r = await reactToSticker(png, msg.pushName || 'alguém');
             if (r?.emoji) {
               await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
-              if (r.texto) await sock.sendMessage(jid, { text: r.texto }, { quoted: msg });
+              if (r.texto) {
+                // Às vezes responde com figurinha de texto em vez de mensagem
+                if (Math.random() < 0.4) {
+                  try {
+                    const textoSeguro = r.texto.replace(/[<>&"]/g, '');
+                    const svg = `<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" fill="#111"/><text x="256" y="270" font-size="52" font-family="sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${textoSeguro}</text></svg>`;
+                    const respWebp = path.join(TMP, 'resp-' + Date.now() + '.webp');
+                    await sharp(Buffer.from(svg)).webp({ quality: 90 }).toFile(respWebp);
+                    await addStickerMetadata(respWebp);
+                    await sock.sendMessage(jid, { sticker: { url: respWebp } }, { quoted: msg });
+                    await fs.rm(respWebp, { force: true });
+                  } catch { await sock.sendMessage(jid, { text: r.texto }, { quoted: msg }); }
+                } else {
+                  await sock.sendMessage(jid, { text: r.texto }, { quoted: msg });
+                }
+              }
             }
             await fs.rm(webp, { force: true }); await fs.rm(png, { force: true });
           } catch (e) { console.error('reação figurinha:', e.message); }
