@@ -697,7 +697,7 @@ async function start() {
           const botNumsFig = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
           const citouBot = (ctxFig?.participant && botNumsFig.includes(ctxFig.participant.split(':')[0].split('@')[0]))
             || (ctxFig?.mentionedJid || []).some((j) => botNumsFig.includes(j.split(':')[0].split('@')[0]));
-          if (isGroup && !citouBot && Math.random() > 1 / 12) continue;
+          if (isGroup && !citouBot && Math.random() > 1 / 17) continue;
           try {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
@@ -706,8 +706,8 @@ async function start() {
             const r = await reactToSticker(png, msg.pushName || 'alguém');
             console.log('figurinha recebida, IA respondeu:', JSON.stringify(r));
             if (!r?.emoji && !isGroup) {
-              const fallbacks = ['Kkkkk essa aí é boa 😂', 'Boa figurinha, aprovo 😌', 'Essa eu vou roubar pra mim 👀', 'Clássica demais essa 😂'];
-              await sock.sendMessage(jid, { text: fallbacks[Math.floor(Math.random() * fallbacks.length)] }, { quoted: msg });
+              const r2 = await reactToSticker(png, msg.pushName || 'alguém');
+              if (r2?.texto) await sock.sendMessage(jid, { text: r2.texto }, { quoted: msg });
             }
             if (r?.emoji) {
               if (isGroup) await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
@@ -740,7 +740,7 @@ async function start() {
             await fs.rm(webp, { force: true }); await fs.rm(png, { force: true });
           } catch (e) {
             console.error('reação figurinha:', e.message);
-            if (!isGroup) await sock.sendMessage(jid, { text: 'Kkkkk essa figurinha aí é boa 😂' }, { quoted: msg }).catch(() => {});
+            
           }
           continue;
         }
