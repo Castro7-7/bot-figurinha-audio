@@ -432,7 +432,7 @@ async function start() {
             eventMessage: 'um evento', videoMessage: 'um vídeo',
           };
           const tipoChave = Object.keys(tipos).find((k) => m[k]);
-          const ehPix = JSON.stringify(m).toLowerCase().includes('pix');
+          const ehPix = !!(m.paymentInviteMessage || m.requestPaymentMessage || m.sendPaymentMessage) || /\bpix\b/i.test(m.conversation || m.extendedTextMessage?.text || '');
           if (tipoChave || ehPix) {
             let detalhe = '';
             try {
@@ -603,6 +603,7 @@ async function start() {
           continue;
         }
 
+        if (!isGroup) console.log('DM recebida, tipos:', Object.keys(m).join(','));
         registrarSomSticker(sock, msg, saveMedia).catch(() => {});
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
