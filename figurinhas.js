@@ -114,6 +114,7 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
       } else {
         const nome = lower === '"clonar' ? 'DN Castro Lab ☣️' : (arg || 'DN Castro Lab ☣️');
         await addStickerMetadata(webpPath, nome, 'Feito por ' + (msg.pushName || 'DN Castro Lab') + '\n\n5542999479163');
+        console.log('CLONAR estrutura:', JSON.stringify(q.message, (k, v) => k === 'mediaKey' || k === 'fileSha256' || k === 'fileEncSha256' ? undefined : v).slice(0, 1500));
         const audioInner = stickerInner?.audioMessage || q.message.audioStickerMessage?.audioMessage || q.message.audioStickerMessage?.message?.stickerMessage?.audioMessage || q.message.audioMessage;
         if (audioInner) {
           try {
