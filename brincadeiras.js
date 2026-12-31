@@ -166,11 +166,22 @@ export async function handleBrincadeiras(sock, msg, jid, textoBruto, helpers) {
     return true;
   }
   if (lower === '"meuamigo') {
+    const eu = msg.key.participant || jid;
+    const norm = (j) => String(j).split('@')[0].replace(/\D/g, '').slice(-8);
+    let participando = false, aberto = false;
     for (const jogo of amigoSecreto.values()) {
-      const tirou = jogo.sorteio?.get(msg.key.participant || jid);
-      if (tirou) { await send(`🎁 Você tirou: @${tirou.split('@')[0]} 🤫`, [tirou]); return true; }
+      if (!jogo.sorteio) { aberto = true; continue; }
+      for (const [quem, tirou] of jogo.sorteio) {
+        if (quem === eu || norm(quem) === norm(eu)) {
+          await send(`🎁 Você tirou: @${tirou.split('@')[0]} 🤫`, [tirou]);
+          return true;
+        }
+      }
+      if ([...jogo.participantes].some((p) => norm(p) === norm(eu))) participando = true;
     }
-    await send('Você não tá em nenhum amigo secreto sorteado.');
+    if (participando) await send('Você tá no amigo secreto, mas o sorteio ainda não foi feito. Espera o "sortearamigo no grupo.');
+    else if (aberto) await send('Tem amigo secreto aberto, mas você não entrou nele. Manda "participar no grupo antes do sorteio.');
+    else await send('Não tem nenhum amigo secreto rolando agora, ou o evento já foi encerrado. Quando abrirem outro no grupo, entra com "participar.');
     return true;
   }
   if (lower === '"level') {

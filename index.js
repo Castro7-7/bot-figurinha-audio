@@ -883,6 +883,7 @@ async function start() {
               '🏆 *"topgeral* — maiores XP de todos os grupos\n' +
               '📢 *"aviso* texto — manda aviso em todos os grupos\n' +
               '🪙 *"darmoedas* valor — pra você; @pessoa valor pra outro\n' +
+              '🪙 *"tirarmoedas* @pessoa valor — tira moedas\n' +
               '⭐ *"darxp* valor — pra você; @pessoa valor pra outro\n' +
               '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
               '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n' +
@@ -938,13 +939,14 @@ async function start() {
         }
 
 
-        if ((text.startsWith('"darmoedas') || text.startsWith('"darxp')) && isOwner(msg) && xpCol) {
+        if ((text.startsWith('"darmoedas') || text.startsWith('"darxp') || text.startsWith('"tirarmoedas') || text.startsWith('"tirarxp')) && isOwner(msg) && xpCol) {
           const alvo = m.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg.key.participant || jid;
           const valor = parseInt((rawTextGlobal.trim().split(/\s+/).pop() || '').replace(/\D/g, ''), 10);
           if (!valor) { await sock.sendMessage(jid, { text: 'Manda assim: "darmoedas 100 pra você, ou "darmoedas @pessoa 100' }, { quoted: msg }); continue; }
-          const campo = text.startsWith('"darmoedas') ? 'moedas' : 'xp';
-          await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $inc: { [campo]: valor } }, { upsert: true });
-          await sock.sendMessage(jid, { text: `Pronto: +${valor} ${campo} pra @${alvo.split('@')[0]}`, mentions: [alvo] }, { quoted: msg });
+          const tirar = text.startsWith('"tirar');
+          const campo = text.includes('moedas') ? 'moedas' : 'xp';
+          await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $inc: { [campo]: tirar ? -valor : valor } }, { upsert: true });
+          await sock.sendMessage(jid, { text: `Pronto: ${tirar ? '-' : '+'}${valor} ${campo} ${tirar ? 'de' : 'pra'} @${alvo.split('@')[0]}`, mentions: [alvo] }, { quoted: msg });
           continue;
         }
         if ((text.startsWith('"banjogo') || text.startsWith('"desbanjogo')) && isOwner(msg) && xpCol) {
