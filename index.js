@@ -20,6 +20,7 @@ import { handleUtilidades, avisoAfk } from './utilidades.js';
 import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './administracao.js';
 import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
+import { handleXadrezHttp } from './xadrez.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
@@ -1522,5 +1523,5 @@ async function start() {
 }
 
 const port = process.env.PORT || 3000;
-http.createServer((req, res) => { res.writeHead(200); res.end('bot online'); }).listen(port);
+http.createServer((req, res) => { if (handleXadrezHttp(req, res)) return; res.writeHead(200); res.end('bot online'); }).listen(port);
 start();

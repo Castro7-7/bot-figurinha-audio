@@ -1,0 +1,188 @@
+// Xadrez online do DN BOT — DN Castro Lab ☣️
+// Roda no servidor do bot, com trava por jogador: cada um recebe seu link
+// privado com chave própria. Quem não tem a chave não entra nem joga.
+import crypto from 'node:crypto';
+
+const salas = new Map(); // sala -> { fen, tempos, p1, p2, chave1, chave2, criadoEm }
+const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export function criarSalaXadrez(nome1, nome2) {
+  const sala = crypto.randomBytes(6).toString('hex');
+  const chave1 = crypto.randomBytes(16).toString('hex');
+  const chave2 = crypto.randomBytes(16).toString('hex');
+  salas.set(sala, {
+    fen: FEN_INICIAL, tempos: { w: 600, b: 600 },
+    p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(),
+  });
+  // Limpa salas com mais de 6 horas
+  for (const [id, s] of salas) if (Date.now() - s.criadoEm > 6 * 60 * 60 * 1000) salas.delete(id);
+  return { sala, chave1, chave2 };
+}
+
+function ladoDaChave(s, chave) {
+  if (chave && chave === s.chave1) return 'w';
+  if (chave && chave === s.chave2) return 'b';
+  return null;
+}
+
+const PAGINA = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xadrez — DN Castro Lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: system-ui, sans-serif; }
+  body { background: #0b0b10; color: #eee; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 12px; }
+  h1 { font-size: 20px; }
+  #status { font-size: 15px; color: #c9a7ff; min-height: 20px; text-align: center; }
+  #relogios { display: flex; gap: 12px; width: min(92vw, 480px); justify-content: space-between; }
+  .relogio { background: #1a1a24; border-radius: 10px; padding: 8px 14px; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .relogio.ativo { outline: 2px solid #a855f7; }
+  #tabuleiro { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: min(92vw, 480px); aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+  .casa { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(26px, 8vw, 44px); cursor: pointer; user-select: none; }
+  .clara { background: #e8d0b3; } .escura { background: #9a6b4f; }
+  .selecionada { outline: 3px solid #a855f7; outline-offset: -3px; }
+  .destino { box-shadow: inset 0 0 0 4px rgba(168,85,247,.7); }
+  .branca { color: #fff; text-shadow: 0 1px 2px #000; } .preta { color: #111; text-shadow: 0 1px 2px #fff8; }
+</style>
+</head>
+<body>
+<h1>♟️ Xadrez — DN Castro Lab ☣️</h1>
+<div id="status">Conectando...</div>
+<div id="relogios">
+  <div class="relogio" id="rel-b">♔ 10:00</div>
+  <div class="relogio" id="rel-p">♚ 10:00</div>
+</div>
+<div id="tabuleiro"></div>
+<script>
+const params = new URLSearchParams(location.search);
+const sala = params.get('sala') || '';
+const chave = params.get('chave') || '';
+const jogo = new Chess();
+let meuLado = null;
+let nome1 = 'Jogador 1', nome2 = 'Jogador 2';
+let selecionada = null;
+let tempos = { w: 600, b: 600 };
+let ultimoTick = Date.now();
+let fim = false;
+const pecas = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+const tab = document.getElementById('tabuleiro');
+const statusEl = document.getElementById('status');
+
+function desenhar() {
+  tab.innerHTML = '';
+  const pos = jogo.board();
+  const destinos = selecionada ? jogo.moves({ square: selecionada, verbose: true }).map(m => m.to) : [];
+  const ordem = meuLado === 'b' ? [...Array(8).keys()].reverse() : [...Array(8).keys()];
+  for (const i of ordem) for (const j of (meuLado === 'b' ? [...Array(8).keys()].reverse() : [...Array(8).keys()])) {
+    const casa = 'abcdefgh'[j] + (8 - i);
+    const div = document.createElement('div');
+    div.className = 'casa ' + ((i + j) % 2 ? 'escura' : 'clara');
+    if (casa === selecionada) div.classList.add('selecionada');
+    if (destinos.includes(casa)) div.classList.add('destino');
+    const p = pos[i][j];
+    if (p) { div.textContent = pecas[p.type]; div.classList.add(p.color === 'w' ? 'branca' : 'preta'); }
+    div.onclick = () => clicar(casa);
+    tab.appendChild(div);
+  }
+  atualizarStatus();
+}
+function atualizarStatus() {
+  if (fim) return;
+  if (!meuLado) { statusEl.textContent = 'Link inválido ou partida encerrada.'; return; }
+  if (jogo.in_checkmate()) { statusEl.textContent = 'Xeque-mate! ' + (jogo.turn() === 'w' ? nome2 : nome1) + ' venceu 🏆'; fim = true; return; }
+  if (jogo.in_draw() || jogo.in_stalemate()) { statusEl.textContent = 'Empate!'; fim = true; return; }
+  const vez = jogo.turn() === meuLado ? 'Sua vez' : 'Vez do oponente';
+  statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — ' + vez + (jogo.in_check() ? ' — XEQUE!' : '');
+}
+async function sincronizar() {
+  try {
+    const r = await fetch('/xadrez/estado?sala=' + sala + '&chave=' + chave);
+    if (!r.ok) { meuLado = null; desenhar(); return; }
+    const d = await r.json();
+    meuLado = d.lado; nome1 = d.p1; nome2 = d.p2;
+    if (d.fen !== jogo.fen()) { jogo.load(d.fen); tempos = d.tempos; selecionada = null; }
+    desenhar();
+  } catch {}
+}
+function clicar(casa) {
+  if (!meuLado || fim || jogo.turn() !== meuLado) return;
+  if (selecionada) {
+    const mov = jogo.move({ from: selecionada, to: casa, promotion: 'q' });
+    if (mov) {
+      selecionada = null;
+      fetch('/xadrez/mover', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sala, chave, fen: jogo.fen(), tempos }) }).then(sincronizar);
+      desenhar();
+      return;
+    }
+  }
+  const p = jogo.get(casa);
+  selecionada = p && p.color === meuLado ? casa : null;
+  desenhar();
+}
+setInterval(() => {
+  const agora = Date.now();
+  const dt = (agora - ultimoTick) / 1000;
+  ultimoTick = agora;
+  if (!fim && meuLado && jogo.history().length) {
+    tempos[jogo.turn()] -= dt;
+    if (tempos[jogo.turn()] <= 0) {
+      tempos[jogo.turn()] = 0; fim = true;
+      statusEl.textContent = 'Tempo esgotado! ' + (jogo.turn() === 'w' ? nome2 : nome1) + ' venceu 🏆';
+    }
+  }
+  const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  document.getElementById('rel-b').textContent = '♔ ' + fmt(Math.max(0, tempos.w));
+  document.getElementById('rel-p').textContent = '♚ ' + fmt(Math.max(0, tempos.b));
+  document.getElementById('rel-b').classList.toggle('ativo', jogo.turn() === 'w');
+  document.getElementById('rel-p').classList.toggle('ativo', jogo.turn() === 'b');
+}, 250);
+sincronizar();
+setInterval(sincronizar, 1500);
+desenhar();
+</script>
+</body>
+</html>`;
+
+export function handleXadrezHttp(req, res) {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/xadrez') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(PAGINA);
+    return true;
+  }
+  if (url.pathname === '/xadrez/estado') {
+    const s = salas.get(url.searchParams.get('sala'));
+    const lado = s && ladoDaChave(s, url.searchParams.get('chave'));
+    if (!lado) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end('{"erro":"sem acesso"}'); return true; }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado }));
+    return true;
+  }
+  if (url.pathname === '/xadrez/mover' && req.method === 'POST') {
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; if (corpo.length > 10000) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const d = JSON.parse(corpo);
+        const s = salas.get(d.sala);
+        const lado = s && ladoDaChave(s, d.chave);
+        // Só aceita jogada de quem é a vez na posição atual
+        const vezAtual = (s?.fen || '').split(' ')[1];
+        if (!lado || vezAtual !== lado || typeof d.fen !== 'string') {
+          res.writeHead(403, { 'Content-Type': 'application/json' }); res.end('{"erro":"jogada recusada"}'); return;
+        }
+        s.fen = d.fen;
+        if (d.tempos) s.tempos = d.tempos;
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json' }); res.end('{"erro":"ruim"}');
+      }
+    });
+    return true;
+  }
+  return false;
+}

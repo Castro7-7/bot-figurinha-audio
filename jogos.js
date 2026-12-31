@@ -1,4 +1,5 @@
 // Jogos do DN BOT — DN Castro Lab ☣️
+import { criarSalaXadrez } from './xadrez.js';
 const sorteia = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const PALAVRAS = ['banana', 'computador', 'futebol', 'churrasco', 'bicicleta', 'cachorro', 'guitarra', 'praia', 'escola', 'chocolate', 'telefone', 'janela', 'montanha', 'pipoca', 'carro', 'viagem', 'musica', 'amizade', 'verao', 'inverno', 'abacaxi', 'elefante', 'girafa', 'tigre', 'oceano', 'estrela', 'lua', 'sol', 'rio', 'floresta'];
 const BANDEIRAS = [['🇧🇷', 'brasil'], ['🇦🇷', 'argentina'], ['🇺🇸', 'estados unidos'], ['🇯🇵', 'japao'], ['🇫🇷', 'franca'], ['🇮🇹', 'italia'], ['🇪🇸', 'espanha'], ['🇵🇹', 'portugal'], ['🇩🇪', 'alemanha'], ['🇬🇧', 'reino unido'], ['🇲🇽', 'mexico'], ['🇨🇦', 'canada'], ['🇦🇺', 'australia'], ['🇰🇷', 'coreia do sul'], ['🇨🇳', 'china'], ['🇮🇳', 'india'], ['🇷🇺', 'russia'], ['🇿🇦', 'africa do sul'], ['🇨🇱', 'chile'], ['🇨🇴', 'colombia']];
@@ -93,12 +94,15 @@ export async function handleJogos(sock, msg, jid, textoBruto, helpers) {
   if (lower.startsWith('"xadrez')) {
     const mencionados = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
     if (!mencionados.length) { await send('Marca quem você quer enfrentar: "xadrez @pessoa'); return true; }
-    const sala = Math.random().toString(36).slice(2, 10);
-    const p1 = encodeURIComponent(msg.pushName || 'Jogador 1');
-    const p2 = encodeURIComponent('@' + mencionados[0].split('@')[0]);
-    const link = `https://castro7-7.github.io/PAINEL/xadrez.html?sala=${sala}&p1=${p1}&p2=${p2}`;
+    const { sala, chave1, chave2 } = criarSalaXadrez(msg.pushName || 'Jogador 1', '@' + mencionados[0].split('@')[0]);
+    const base = 'https://bot-figurinha-audio.onrender.com/xadrez';
+    const link1 = `${base}?sala=${sala}&chave=${chave1}`;
+    const link2 = `${base}?sala=${sala}&chave=${chave2}`;
+    // Link privado pra cada jogador, no privado. Quem não tem a chave não joga.
+    await sock.sendMessage(user, { text: `♟️ Seu link de xadrez (você joga de BRANCAS). Não compartilha, é só seu:\n${link1}` }).catch(() => {});
+    await sock.sendMessage(mencionados[0], { text: `♟️ Você foi desafiado no xadrez! Seu link (você joga de PRETAS). Não compartilha, é só seu:\n${link2}` }).catch(() => {});
     await sock.sendMessage(jid, {
-      text: `♟️ *DESAFIO DE XADREZ*\n\n@${mencionados[0].split('@')[0]}, você foi desafiado!\n\nOs dois entram no link, um escolhe brancas e o outro pretas. 10 minutos pra cada um no relógio.\n\n${link}`,
+      text: `♟️ *DESAFIO DE XADREZ*\n\n@${mencionados[0].split('@')[0]}, você foi desafiado!\n\nMandei o link privado de cada um no privado de vocês. Cada link só funciona pro dono dele. 10 minutos pra cada um no relógio.`,
       mentions: mencionados,
     }, { quoted: msg });
     return true;
