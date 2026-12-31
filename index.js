@@ -370,6 +370,42 @@ async function start() {
 
 
 
+
+        // Responde qualquer tipo de mensagem na DM, do jeitão arrogante
+        if (!isGroup && !caption.startsWith('"')) {
+          const tipos = {
+            audioMessage: 'um áudio', documentMessage: 'um documento', pollCreationMessage: 'uma enquete',
+            pollCreationMessageV3: 'uma enquete', contactMessage: 'um contato', contactsArrayMessage: 'contatos',
+            locationMessage: 'uma localização', liveLocationMessage: 'uma localização ao vivo',
+            eventMessage: 'um evento', videoMessage: 'um vídeo', stickerMessage: 'uma figurinha',
+          };
+          const tipoChave = Object.keys(tipos).find((k) => m[k]);
+          const ehPix = JSON.stringify(m).toLowerCase().includes('pix');
+          if (tipoChave || ehPix) {
+            let detalhe = '';
+            try {
+              if (m.pollCreationMessage || m.pollCreationMessageV3) {
+                const p = m.pollCreationMessage || m.pollCreationMessageV3;
+                detalhe = `Pergunta: "${p.name}". Opções: ${(p.options || []).map((o) => o.optionName).join(', ')}.`;
+              } else if (m.contactMessage) {
+                detalhe = `Nome do contato: ${m.contactMessage.displayName || 'sem nome'}.`;
+              } else if (m.locationMessage) {
+                detalhe = `Coordenadas: ${m.locationMessage.degreesLatitude}, ${m.locationMessage.degreesLongitude}. ${m.locationMessage.name || ''}`;
+              } else if (m.eventMessage) {
+                detalhe = `Evento: ${m.eventMessage.name || ''}.`;
+              } else if (m.documentMessage) {
+                detalhe = `Arquivo: ${m.documentMessage.fileName || 'documento'} (${m.documentMessage.mimetype || ''}).`;
+              }
+            } catch {}
+            const oQue = ehPix && !tipoChave ? 'uma chave Pix' : tipos[tipoChave];
+            const resposta = await askAI(`[sistema interno: a pessoa te mandou ${oQue} na conversa privada. ${detalhe} Reaja do seu jeitão extremamente egocêntrico, confiante e arrogante, curto, máximo 2 frases, comentando o que recebeu. Se for enquete, vote com opinião forte numa opção. Se for Pix, zoe como se fosse pouco pra você. Nunca repita resposta anterior.]`, jid);
+            if (resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE') {
+              await sock.sendMessage(jid, { text: resposta }, { quoted: msg });
+            }
+            continue;
+          }
+        }
+
         // Pergunta sobre o criador: reação 😈 + ego máximo
         if (!text.startsWith('"') && /(quem (te |lhe )?(criou|fez|desenvolveu|programou)|quem criou (esse|este|o) bot|quem fez (esse|este|o) bot|quem é (seu|o) (criador|dono|pai)|de onde voc[êe] veio|quem (é|eh) seu dono|criador (desse|deste|do) bot)/i.test(rawTextGlobal)) {
           await sock.sendMessage(jid, { react: { text: '😈', key: msg.key } });
