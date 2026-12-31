@@ -567,7 +567,7 @@ async function start() {
           try {
             const webp = await saveMedia({ key: q.key, message: { stickerMessage: qSticker } }, sock, 'webp');
             const png = webp.replace(/\.webp$/, '.png');
-            await execFileP('ffmpeg', ['-y', '-i', webp, '-frames:v', '1', png]);
+            await sharp(webp, { animated: false }).png().toFile(png);
             const key = process.env.GEMINI_API_KEY;
             let termo = 'vine boom';
             if (key) {
@@ -606,7 +606,7 @@ async function start() {
         if (!isGroup) console.log('DM recebida, tipos:', Object.keys(m).join(','));
         registrarSomSticker(sock, msg, saveMedia).catch(() => {});
         // Figurinha recebida (normal ou com áudio): IA olha e reage
-        const stickerInner = m.stickerMessage || m.audioStickerMessage?.stickerMessage || m.audioStickerMessage;
+        const stickerInner = m.stickerMessage || m.audioStickerMessage?.message?.stickerMessage || m.audioStickerMessage?.stickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
           // No privado responde sempre; em grupo, chance pequena pra não encher
           if (isGroup && Math.random() > 1 / 12) continue;
@@ -614,7 +614,7 @@ async function start() {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
             const png = webp.replace(/\.webp$/, '.png');
-            await execFileP('ffmpeg', ['-y', '-i', webp, '-frames:v', '1', png]);
+            await sharp(webp, { animated: false }).png().toFile(png);
             const r = await reactToSticker(png, msg.pushName || 'alguém');
             console.log('figurinha recebida, IA respondeu:', JSON.stringify(r));
             if (!r?.emoji && !isGroup) {
@@ -642,7 +642,10 @@ async function start() {
               }
             }
             await fs.rm(webp, { force: true }); await fs.rm(png, { force: true });
-          } catch (e) { console.error('reação figurinha:', e.message); }
+          } catch (e) {
+            console.error('reação figurinha:', e.message);
+            if (!isGroup) await sock.sendMessage(jid, { text: 'Kkkkk essa figurinha aí é boa 😂' }, { quoted: msg }).catch(() => {});
+          }
           continue;
         }
 
