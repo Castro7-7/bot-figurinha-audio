@@ -1207,10 +1207,12 @@ async function start() {
             continue;
           }
           const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
-          const lines = top.map((d, i) => `${medals[i]} @${d.userJid.split('@')[0]} — ${d.moedas || 0} moedas`);
+          const lines = top.map((d, i) => global
+            ? `${medals[i]} ${d.name || 'Alguém'} — ${d.moedas || 0} moedas`
+            : `${medals[i]} @${d.userJid.split('@')[0]} — ${d.moedas || 0} moedas`);
           await sock.sendMessage(jid, {
             text: (global ? '🌍 *Rank global de dinheiro*\n\n' : '💰 *Rank de dinheiro do grupo*\n\n') + lines.join('\n'),
-            mentions: top.map((d) => d.userJid),
+            mentions: global ? [] : top.map((d) => d.userJid),
           }, { quoted: msg });
           continue;
         }
