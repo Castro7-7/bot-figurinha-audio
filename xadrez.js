@@ -62,7 +62,9 @@ const PAGINA = `<!DOCTYPE html>
 <script>
 const params = new URLSearchParams(location.search);
 const sala = params.get('sala') || '';
-const chave = params.get('chave') || '';
+let chave = params.get('chave') || '';
+const clienteId = Math.random().toString(36).slice(2);
+document.getElementById('btn-cod').onclick = () => { chave = document.getElementById('cod').value.trim(); sincronizar(); };
 const jogo = new Chess();
 let meuLado = null;
 let nome1 = 'Jogador 1', nome2 = 'Jogador 2';
