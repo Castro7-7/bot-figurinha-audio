@@ -18,7 +18,8 @@ export async function handleJogos(sock, msg, jid, textoBruto, helpers) {
   const nome = msg.pushName || 'Alguém';
   const user = msg.key.participant || jid;
   const send = (t, mentions) => sock.sendMessage(jid, { text: t, mentions }, { quoted: msg });
-  if (!isGroup) return false;
+  // Jogos solo funcionam no privado também; os de grupo seguem no grupo
+  if (!isGroup && !['"matematica', '"matemática', '"forca', '"anagrama', '"bandeira', '"ppt', '"parar'].some((c) => lower.startsWith(c)) && !jogo) return false;
   const jogo = jogos.get(jid);
 
   // Respostas dos jogos ativos (mensagem comum)
