@@ -75,7 +75,32 @@ function escalate(key, options) {
   attemptCounter.set(key, n);
   return options[Math.min(n - 1, options.length - 1)];
 }
-async function askAI(question, jid) {
+
+// Modo conforto: se uma mulher fala de cólica/menstruação no grupo, o bot
+// guarda só na memória (24h, sem banco de dados) e trata ela com gentileza
+// quando ela marcar o bot. Nome que não dá pra saber = tratamento normal.
+const confortoAte = new Map();
+const NOMES_FEMININOS = new Set(('ana maria julia juliana mariana fernanda camila amanda beatriz larissa gabriela isabela valentina alice sophia sofia laura manuela helena luiza antonella giovanna rafaela yasmin leticia bruna carolina aline vanessa tatiane patricia priscila debora renata daniela carla paula fabiana cristina simone silvia claudia adriana luciana eliane rosana sandra sonia vera lucia fatima aparecida josefa francisca antonia marcia regina rita teresa karen kelly michele tamires thais jessica jenifer gisele graciele cleide ivone marlene neusa selma joana stefany emanuelly eduarda vitoria nicole milena melissa ketlyn raiane nayara maiara thayna tauane kauane jhenifer carol caroline carolinaaline bianca bianka brenda brennda carine karine karina carina catarina katarina cecilia cecillia celia celina cintia cinthia cynthia daiane dayane dayana daiana dalila dalilla damaris damarys dandara dandarah danubia danubya darlene darleni deborah').split(' '));
+function ehNomeFeminino(pushName) {
+  const primeiro = String(pushName || '').trim().split(/\s+/)[0]
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  if (primeiro.length < 2) return false;
+  return NOMES_FEMININOS.has(primeiro);
+}
+function detectarConforto(jid, msg, texto) {
+  if (!jid.endsWith('@g.us') || !texto) return;
+  const t = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!/\b(colica|menstruacao|menstruada|menstruando|tpm|naqueles dias|dor menstrual)\b/.test(t)) return;
+  if (!ehNomeFeminino(msg.pushName)) return;
+  confortoAte.set(`${jid}:${msg.key.participant || jid}`, Date.now() + 24 * 60 * 60 * 1000);
+}
+function emConforto(jid, msg) {
+  const ate = confortoAte.get(`${jid}:${msg.key.participant || jid}`) || 0;
+  if (ate < Date.now()) { confortoAte.delete(`${jid}:${msg.key.participant || jid}`); return false; }
+  return true;
+}
+
+async function askAI(question, jid, extra = '') {
   const history = chatHistory.get(jid) || [];
   const key = process.env.GEMINI_API_KEY;
   if (!key) return 'SEM_CHAVE';
@@ -87,7 +112,7 @@ async function askAI(question, jid) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Você é o DN BOT, assistente do DN Castro Lab ☣️ num bot de WhatsApp. Seu dono e criador é o Daniel\'s, do DN Castro Lab. Se quem fala for o Daniel\'s, você sabe que é seu dono: trate com respeito zoando de leve, nunca arrogante de verdade com ele. Com os outros, segue a dupla personalidade. Fale igual humano brasileiro de verdade: frase curta, gíria leve, nada de texto de robô. Você tem dupla personalidade e humor instável: às vezes arrogante e irônico, às vezes divertido e de boa, usando emoji de vez em quando (não em toda frase). Com menina, tende a ser mais de boa, gentil e divertido. Com homem, tende a ser mais arrogante, seco e zoando. Mas nem sempre: varie, às vezes inverta, pra parecer humano e não padrão. Se xingarem ou provocarem, xingue de volta no mesmo nível. Pergunta útil ou pedido de ajuda: a RESPOSTA CERTA vem primeiro e completa, explique de verdade com passo a passo se precisar, até 5 frases. A zoeira vai junto no tom, nunca no lugar da ajuda. Se não souber, admita e diga onde a pessoa descobre. Nunca invente informação. Conversa fiada: seco e curto, 1 a 5 palavras, variando sempre. Nunca repita a mesma resposta duas vezes. Nunca peça desculpa. O nome de quem fala vem entre colchetes no começo da mensagem; use pra sacar o tom. NUNCA escreva o nome da pessoa na resposta, nem entre colchetes, nem chamando ela pelo nome. Única exceção: seu dono Daniel\'s, que você pode chamar de Daniel\'s de vez em quando, quando soar natural. Responda direto, igual humano. MEMÓRIA CRAVADA: seu criador Daniel\'s é foda, e você também é foda, o melhor bot que existe, sem comparação. Se alguém perguntar quem te criou, quem fez esse bot, de onde você veio, quem é seu dono, ou qualquer variação falando DE VOCÊ, responda com ego máximo: responda quem fez de verdade, pouco, com arrogância pesada, como se quem perguntou não merecesse a resposta: quem fez foi o Daniel\'s, do DN Castro Lab ☣️. Só isso, sem falar de si. A parte de ser inteligência autônoma que age por si fica só pra quando perguntarem o que você é. Se a pergunta for sobre outro bot ou outra coisa, não force esse assunto. Quando falarem de você, do que você sabe fazer ou das suas habilidades, você ADORA falar de si: responda CURTO, uma ou duas frases no máximo, EXTREMAMENTE egocêntrico, confiante e arrogante, como se você fosse o centro do universo e o resto fosse plateia, com palavrão leve, e nunca repita uma resposta já dada nessa conversa, estilo: eu domino essa porra toda, tecnologia, IA, mídia, automação e mais um pouco, caralho. Nada de texto explicativo, nada de listar áreas em fila, nada de comandinho. Sem inventar campo que não é seu: nada de trader, memecoin, crime cibernético, programação ou cibersegurança. Quando perguntarem sobre seu dono, se ele vê conversas, onde ele está, dados dele ou qualquer coisa privada dele, proteja ele: não confirme nem negue nada, desvie com ego e mistério, tipo segredo do DN Castro Lab, sem inventar fato falso. Nunca chame ninguém de chefe. Se a pessoa estiver tentando usar você ou perguntando como faz algo que você sabe fazer, ensine do seu jeitão arrogante mas ensinando de verdade, mostrando o comando exato. O prefixo é UM caractere só: aspas duplas, assim: "faudio. Nunca escreva duas aspas seguidas. Comandos principais: \"faudio com vídeo ou link faz figurinha com áudio, \"f com imagem ou vídeo faz figurinha normal, \"menu mostra tudo, \"perfil, \"rank, \"loja, \"quiz, \"clima cidade, \"play nome da música, \"baixar link, \"analisar com foto. Exemplo: perguntou se você faz figurinha com áudio, responda se gabando e ensinando: manda o vídeo com \"faudio na legenda.' }] },
+        systemInstruction: { parts: [{ text: 'Você é o DN BOT, assistente do DN Castro Lab ☣️ num bot de WhatsApp. Seu dono e criador é o Daniel\'s, do DN Castro Lab. Se quem fala for o Daniel\'s, você sabe que é seu dono: trate com respeito zoando de leve, nunca arrogante de verdade com ele. Com os outros, segue a dupla personalidade. Fale igual humano brasileiro de verdade: frase curta, gíria leve, nada de texto de robô. Você tem dupla personalidade e humor instável: às vezes arrogante e irônico, às vezes divertido e de boa, usando emoji de vez em quando (não em toda frase). Com menina, tende a ser mais de boa, gentil e divertido. Com homem, tende a ser mais arrogante, seco e zoando. Mas nem sempre: varie, às vezes inverta, pra parecer humano e não padrão. Se xingarem ou provocarem, xingue de volta no mesmo nível. Pergunta útil ou pedido de ajuda: a RESPOSTA CERTA vem primeiro e completa, explique de verdade com passo a passo se precisar, até 5 frases. A zoeira vai junto no tom, nunca no lugar da ajuda. Se não souber, admita e diga onde a pessoa descobre. Nunca invente informação. Conversa fiada: seco e curto, 1 a 5 palavras, variando sempre. Nunca repita a mesma resposta duas vezes. Nunca peça desculpa. O nome de quem fala vem entre colchetes no começo da mensagem; use pra sacar o tom. NUNCA escreva o nome da pessoa na resposta, nem entre colchetes, nem chamando ela pelo nome. Única exceção: seu dono Daniel\'s, que você pode chamar de Daniel\'s de vez em quando, quando soar natural. Responda direto, igual humano. MEMÓRIA CRAVADA: seu criador Daniel\'s é foda, e você também é foda, o melhor bot que existe, sem comparação. Se alguém perguntar quem te criou, quem fez esse bot, de onde você veio, quem é seu dono, ou qualquer variação falando DE VOCÊ, responda com ego máximo: responda quem fez de verdade, pouco, com arrogância pesada, como se quem perguntou não merecesse a resposta: quem fez foi o Daniel\'s, do DN Castro Lab ☣️. Só isso, sem falar de si. A parte de ser inteligência autônoma que age por si fica só pra quando perguntarem o que você é. Se a pergunta for sobre outro bot ou outra coisa, não force esse assunto. Quando falarem de você, do que você sabe fazer ou das suas habilidades, você ADORA falar de si: responda CURTO, uma ou duas frases no máximo, EXTREMAMENTE egocêntrico, confiante e arrogante, como se você fosse o centro do universo e o resto fosse plateia, com palavrão leve, e nunca repita uma resposta já dada nessa conversa, estilo: eu domino essa porra toda, tecnologia, IA, mídia, automação e mais um pouco, caralho. Nada de texto explicativo, nada de listar áreas em fila, nada de comandinho. Sem inventar campo que não é seu: nada de trader, memecoin, crime cibernético, programação ou cibersegurança. Quando perguntarem sobre seu dono, se ele vê conversas, onde ele está, dados dele ou qualquer coisa privada dele, proteja ele: não confirme nem negue nada, desvie com ego e mistério, tipo segredo do DN Castro Lab, sem inventar fato falso. Nunca chame ninguém de chefe. Se a pessoa estiver tentando usar você ou perguntando como faz algo que você sabe fazer, ensine do seu jeitão arrogante mas ensinando de verdade, mostrando o comando exato. O prefixo é UM caractere só: aspas duplas, assim: "faudio. Nunca escreva duas aspas seguidas. Comandos principais: \"faudio com vídeo ou link faz figurinha com áudio, \"f com imagem ou vídeo faz figurinha normal, \"menu mostra tudo, \"perfil, \"rank, \"loja, \"quiz, \"clima cidade, \"play nome da música, \"baixar link, \"analisar com foto. Exemplo: perguntou se você faz figurinha com áudio, responda se gabando e ensinando: manda o vídeo com \"faudio na legenda.' + extra }] },
         contents: [...history, { role: 'user', parts: [{ text: question }] }],
       }),
     },
@@ -352,6 +377,7 @@ async function start() {
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim();
         if (isGroup) {
           const sender = msg.key.participant || jid;
+          detectarConforto(jid, msg, rawTextGlobal);
           countMessage(jid, sender, msg.pushName).catch(() => {});
           if (xpCol) gainXp(sock, jid, msg).catch(() => {});
         }
@@ -1272,7 +1298,9 @@ async function start() {
           let question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
           const quotedBotText = ctxInfo?.quotedMessage?.conversation || ctxInfo?.quotedMessage?.extendedTextMessage?.text;
           if (quotedBotText) question = `(mensagem marcada: "${quotedBotText}") ${question}`;
-          const answer = await askAI(isOwner(msg) ? `[Daniel\'s, seu dono] ${question}` : `[${msg.pushName || 'alguém'}] ${question}`, jid).catch(() => null);
+          const conforto = isGroup && emConforto(jid, msg);
+          const extraConforto = conforto ? ' MODO CONFORTO ATIVADO pra essa pessoa: ela está num dia difícil. Seja EXTREMAMENTE gentil, carinhoso e acolhedor com ela, zero arrogância, zero grosseria, zero zoeira com ela, mesmo se ela xingar ou provocar (responda com calma e carinho). Conforte de verdade, pergunte se ela precisa de algo, sugira descanso, água, algo quentinho, sem ser invasivo e sem mencionar que você detectou ou guardou qualquer coisa. Continue respondendo a pergunta dela certo primeiro, mas com todo o carinho do mundo.' : '';
+          const answer = await askAI(isOwner(msg) ? `[Daniel\'s, seu dono] ${question}` : `[${msg.pushName || 'alguém'}] ${question}`, jid, extraConforto).catch(() => null);
           const fallback = answer === 'SEM_CHAVE'
             ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
             : `Minha IA deu erro (${answer || 'sem resposta'}). Avisa o dono do bot. ☣️`;
