@@ -615,6 +615,12 @@ async function start() {
             const png = webp.replace(/\.webp$/, '.png');
             await execFileP('ffmpeg', ['-y', '-i', webp, '-frames:v', '1', png]);
             const r = await reactToSticker(png, msg.pushName || 'alguém');
+            console.log('figurinha recebida, IA respondeu:', JSON.stringify(r));
+            if (!r?.emoji && !isGroup) {
+              const fallbacks = ['Kkkkk essa aí é boa 😂', 'Boa figurinha, aprovo 😌', 'Essa eu vou roubar pra mim 👀', 'Clássica demais essa 😂'];
+              await sock.sendMessage(jid, { react: { text: '😂', key: msg.key } });
+              await sock.sendMessage(jid, { text: fallbacks[Math.floor(Math.random() * fallbacks.length)] }, { quoted: msg });
+            }
             if (r?.emoji) {
               await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
               if (r.texto) {
