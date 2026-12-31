@@ -627,8 +627,15 @@ async function start() {
                 // Às vezes responde com figurinha meme de verdade
                 if (Math.random() < 0.4) {
                   try {
-                    const memeRes = await fetch('https://meme-api.com/gimme');
-                    const meme = await memeRes.json();
+                    const fontes = ['shitposting', 'MemesBrasil', 'ShitpostBR', 'dankmemes', 'shitposting'];
+                    let meme = null;
+                    for (let i = 0; i < 3 && !meme; i++) {
+                      const fonte = fontes[Math.floor(Math.random() * fontes.length)];
+                      const memeRes = await fetch('https://meme-api.com/gimme/' + fonte);
+                      const candidato = await memeRes.json();
+                      if (candidato?.url && !candidato.nsfw) meme = candidato;
+                    }
+                    if (!meme) throw new Error('sem meme');
                     const imgRes = await fetch(meme.url);
                     const imgBuf = Buffer.from(await imgRes.arrayBuffer());
                     const respWebp = path.join(TMP, 'resp-' + Date.now() + '.webp');
