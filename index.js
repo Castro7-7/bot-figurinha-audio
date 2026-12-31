@@ -433,6 +433,43 @@ async function start() {
           continue;
         }
 
+
+        // Áudio: escuta de verdade e responde (privado sempre, grupo quando marcarem)
+        if (m.audioMessage && !caption.startsWith('"')) {
+          const ctxAudio = m.audioMessage.contextInfo;
+          const botNumsAudio = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
+          const marcouBot = (ctxAudio?.mentionedJid || []).some((j) => botNumsAudio.includes(j.split(':')[0].split('@')[0]))
+            || (ctxAudio?.participant && botNumsAudio.includes(ctxAudio.participant.split(':')[0].split('@')[0]));
+          if (!isGroup || marcouBot) {
+            try {
+              const audioPath = await saveMedia(msg, sock, 'ogg');
+              const audioBuf = await fs.readFile(audioPath);
+              const key = process.env.GEMINI_API_KEY;
+              let resposta = null;
+              if (key && audioBuf.length < 15 * 1024 * 1024) {
+                const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: 'Você é o DN BOT, do DN Castro Lab, no WhatsApp. Escute o áudio da pessoa e responda ao que ela falou, do seu jeitão: humano brasileiro, arrogante e engraçado, com menina mais gentil, com homem mais seco, mas nem sempre. Pergunta útil: resposta certa primeiro. Máximo 3 frases curtas. Nunca cite o nome da pessoa. Se não entender o áudio, peça pra repetir zoando.' }] },
+                    contents: [{ parts: [
+                      { text: `[${msg.pushName || 'alguém'} mandou esse áudio]` },
+                      { inlineData: { mimeType: m.audioMessage.mimetype || 'audio/ogg', data: audioBuf.toString('base64') } },
+                    ] }],
+                  }),
+                });
+                const data = await r.json();
+                resposta = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null;
+              }
+              await fs.rm(audioPath, { force: true });
+              await sock.sendMessage(jid, { text: resposta || 'Ouvi aqui. Fala de novo que eu tava distraído sendo foda 😌' }, { quoted: msg });
+            } catch (e) {
+              console.error('audio IA:', e.message);
+              if (!isGroup) await sock.sendMessage(jid, { text: 'Ouvi, mas deu ruim aqui. Manda de novo.' }, { quoted: msg });
+            }
+            continue;
+          }
+        }
+
         // Responde qualquer tipo de mensagem na DM, do jeitão arrogante
         if (!isGroup && !caption.startsWith('"')) {
           const tipos = {
