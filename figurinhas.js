@@ -94,13 +94,15 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
       await fs.rm(dir, { recursive: true, force: true });
       return true;
     }
-    if (lower === '"toimg' || lower === '"togif' || lower.startsWith('"take') || (lower === '"clonar' && quotedMedia(msg)?.message?.stickerMessage)) {
+    if (lower === '"toimg' || lower === '"togif' || lower.startsWith('"take') || (lower === '"clonar' && (quotedMedia(msg)?.message?.stickerMessage || quotedMedia(msg)?.message?.audioStickerMessage))) {
       const q = quotedMedia(msg);
-      if (!q?.message?.stickerMessage) {
+      const stickerInner = q?.message?.stickerMessage || q?.message?.audioStickerMessage?.stickerMessage || q?.message?.audioStickerMessage;
+      if (!stickerInner) {
         await sock.sendMessage(jid, { text: 'Marca uma figurinha e manda o comando 😂' }, { quoted: msg });
         return true;
       }
-      const webpPath = await saveMedia(q, sock, 'webp');
+      const dlMsg = q.message.stickerMessage ? q : { key: q.key, message: { stickerMessage: stickerInner } };
+      const webpPath = await saveMedia(dlMsg, sock, 'webp');
       if (lower === '"toimg') {
         const png = await sharp(webpPath).png().toBuffer();
         await sock.sendMessage(jid, { image: png }, { quoted: msg });
@@ -112,7 +114,19 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
       } else {
         const nome = lower === '"clonar' ? 'DN Castro Lab ☣️' : (arg || 'DN Castro Lab ☣️');
         await addStickerMetadata(webpPath, nome, 'Feito por ' + (msg.pushName || 'DN Castro Lab') + '\n\n5542999479163');
-        await enviarSticker(webpPath);
+        const audioInner = q.message.audioStickerMessage?.audioMessage || q.message.audioMessage;
+        if (audioInner) {
+          try {
+            const audioPath = await saveMedia({ key: q.key, message: { audioMessage: audioInner } }, sock, 'ogg');
+            await sock.sendMessage(jid, { sticker: { url: webpPath }, sound: { url: audioPath } }, { quoted: msg });
+            await fs.rm(audioPath, { force: true });
+          } catch (e) {
+            console.error('clonar som:', e.message, JSON.stringify(Object.keys(q.message.audioStickerMessage || {})));
+            await enviarSticker(webpPath);
+          }
+        } else {
+          await enviarSticker(webpPath);
+        }
         return true;
       }
       await fs.rm(webpPath, { force: true });
