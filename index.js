@@ -692,8 +692,12 @@ async function start() {
         // Figurinha recebida (normal ou com áudio): IA olha e reage
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.message?.stickerMessage || m.audioStickerMessage?.stickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
-          // No privado responde sempre; em grupo, chance pequena pra não encher
-          if (isGroup && Math.random() > 1 / 3) continue;
+          // Citou/mencionou o bot: responde sempre. Sem menção em grupo: 1 em 12
+          const ctxFig = stickerInner.contextInfo;
+          const botNumsFig = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
+          const citouBot = (ctxFig?.participant && botNumsFig.includes(ctxFig.participant.split(':')[0].split('@')[0]))
+            || (ctxFig?.mentionedJid || []).some((j) => botNumsFig.includes(j.split(':')[0].split('@')[0]));
+          if (isGroup && !citouBot && Math.random() > 1 / 12) continue;
           try {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
