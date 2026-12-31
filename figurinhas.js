@@ -94,7 +94,7 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
       await fs.rm(dir, { recursive: true, force: true });
       return true;
     }
-    if (lower === '"toimg' || lower === '"togif' || lower.startsWith('"take') || (lower === '"roubar' && quotedMedia(msg)?.message?.stickerMessage)) {
+    if (lower === '"toimg' || lower === '"togif' || lower.startsWith('"take') || (lower === '"clonar' && quotedMedia(msg)?.message?.stickerMessage)) {
       const q = quotedMedia(msg);
       if (!q?.message?.stickerMessage) {
         await sock.sendMessage(jid, { text: 'Marca uma figurinha e manda o comando 😂' }, { quoted: msg });
@@ -110,7 +110,7 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
         await sock.sendMessage(jid, { video: { url: out }, gifPlayback: true }, { quoted: msg });
         await fs.rm(out, { force: true });
       } else {
-        const nome = lower === '"roubar' ? 'DN Castro Lab ☣️' : (arg || 'DN Castro Lab ☣️');
+        const nome = lower === '"clonar' ? 'DN Castro Lab ☣️' : (arg || 'DN Castro Lab ☣️');
         await addStickerMetadata(webpPath, nome, 'Feito por ' + (msg.pushName || 'DN Castro Lab') + '\n\n5542999479163');
         await enviarSticker(webpPath);
         return true;
