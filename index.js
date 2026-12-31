@@ -653,13 +653,13 @@ async function start() {
             const png = webp.replace(/\.webp$/, '.png');
             await sharp(webp, { animated: false }).png().toFile(png);
             const key = process.env.GEMINI_API_KEY;
-            let termo = 'vine boom';
+            let termo = null;
             if (key) {
               const img = await fs.readFile(png);
               const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ contents: [{ parts: [
-                  { text: 'Olhe essa figurinha de WhatsApp. Escolha UM som de meme famoso que combina perfeitamente com ela, pra buscar no MyInstants. Responda SÓ com o termo de busca em inglês, curto, tipo: vine boom, bruh, sad trombone, air horn, record scratch, dramatic chipmunk, fart, applause, crickets, fail sound, success, oh no, wow, laugh track, drum roll, police siren, cat meow, dog bark, explosion, magic sparkle, heartbeat, snoring, crying, scream. Só o termo, nada mais.' },
+                  { text: 'Olhe essa figurinha de WhatsApp com atenção: quem aparece, a expressão, a emoção e o contexto. Escolha UM som de meme que combine ESPECIFICAMENTE com ESSA figurinha, não um som genérico. Pense no que a pessoa da figurinha diria ou no som da cena. Responda SÓ com o termo de busca em inglês, curto e específico, pra buscar no MyInstants. Exemplos de estilo: sad cat meow, angry scream, evil laugh, surprised gasp, monkey scream, baby crying, dog barking, police siren, explosion, fart, applause, crickets, drum roll, heartbeat, snoring, magic sparkle, fail trombone. Varie, não repita sempre o mesmo. Só o termo, nada mais.' },
                   { inlineData: { mimeType: 'image/png', data: img.toString('base64') } },
                 ] }] }),
               });
@@ -667,9 +667,12 @@ async function start() {
               const t = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim().toLowerCase().replace(/[^a-z ]/g, '');
               if (t) termo = t.slice(0, 40);
             }
+            if (!termo) throw new Error('IA nao escolheu som');
             const busca = await fetch('https://www.myinstants.com/en/search/?name=' + encodeURIComponent(termo), { headers: { 'User-Agent': 'Mozilla/5.0' } });
             const html = await busca.text();
-            const mp3Rel = html.match(/media\/sounds\/[^"]+\.mp3/)?.[0];
+            const todos = [...new Set(html.match(/media\/sounds\/[^"]+\.mp3/g) || [])];
+            const mp3Rel = todos[Math.floor(Math.random() * Math.min(todos.length, 5))];
+            console.log('criar som, termo da IA:', termo, '| opcoes:', todos.length);
             if (!mp3Rel) throw new Error('som nao achado: ' + termo);
             const mp3Res = await fetch('https://www.myinstants.com/' + mp3Rel);
             const mp3Path = path.join(TMP, 'criar-' + Date.now() + '.mp3');
