@@ -13,7 +13,7 @@ export function criarSalaXadrez(nome1, nome2) {
   while (chave2 === chave1) chave2 = String(crypto.randomInt(1000, 10000));
   salas.set(sala, {
     fen: FEN_INICIAL, tempos: { w: 600, b: 600 },
-    p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(), espectadores: new Map(),
+    p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(), espectadores: new Map(), fim: null,
   });
   // Limpa salas com mais de 6 horas
   for (const [id, s] of salas) if (Date.now() - s.criadoEm > 6 * 60 * 60 * 1000) salas.delete(id);
@@ -47,6 +47,23 @@ const PAGINA = `<!DOCTYPE html>
   .selecionada { outline: 3px solid #a855f7; outline-offset: -3px; }
   .destino { box-shadow: inset 0 0 0 4px rgba(168,85,247,.7); }
   .branca { color: #fff; text-shadow: 0 1px 2px #000; } .preta { color: #111; text-shadow: 0 1px 2px #fff8; }
+  #desistir { background:#2a1215; color:#ff8a8a; border:1px solid #5c1f26; border-radius:10px; padding:10px 22px; font-size:15px; cursor:pointer; }
+  #tela-fim { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; z-index:10; text-align:center; padding:24px; }
+  #tela-fim.vitoria { background:radial-gradient(circle at 50% 35%, #3b2a05, #0b0b10 70%); }
+  #tela-fim.derrota { background:radial-gradient(circle at 50% 35%, #2a0a12, #0b0b10 70%); }
+  #tela-fim.mate { background:radial-gradient(circle at 50% 40%, #4c1d95, #0b0b10 75%); }
+  #fim-icone { font-size:96px; animation:flutuar 2s ease-in-out infinite; }
+  #fim-titulo { font-size:44px; font-weight:800; letter-spacing:2px; animation:entrar .7s cubic-bezier(.2,1.6,.4,1) both; }
+  .vitoria #fim-titulo { color:#fbbf24; text-shadow:0 0 30px #f59e0b88; }
+  .derrota #fim-titulo { color:#f87171; text-shadow:0 0 30px #ef444488; }
+  .mate #fim-titulo { color:#c4b5fd; text-shadow:0 0 40px #8b5cf6; }
+  #fim-texto { font-size:17px; color:#ddd; animation:entrar .7s .15s both; }
+  .confete { position:absolute; top:-10px; width:10px; height:16px; animation:cair linear forwards; }
+  @keyframes flutuar { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-14px) rotate(3deg)} }
+  @keyframes entrar { from{opacity:0; transform:scale(.6) translateY(30px)} to{opacity:1; transform:scale(1) translateY(0)} }
+  @keyframes cair { to{transform:translateY(110vh) rotate(720deg); opacity:.7} }
+  @keyframes tremer { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+  .treme { animation:tremer .5s ease-in-out 3; }
 </style>
 </head>
 <body>
@@ -59,6 +76,8 @@ const PAGINA = `<!DOCTYPE html>
   <div class="relogio" id="rel-p">♚ 10:00</div>
 </div>
 <div id="tabuleiro"></div>
+<button id="desistir" style="display:none">🏳️ Desistir</button>
+<div id="tela-fim"><div id="fim-icone"></div><div id="fim-titulo"></div><div id="fim-texto"></div></div>
 <script>
 const params = new URLSearchParams(location.search);
 const sala = params.get('sala') || '';
@@ -97,8 +116,8 @@ function desenhar() {
 function atualizarStatus() {
   if (fim) return;
   if (!meuLado) { statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — você está assistindo. Jogador, digita seu código.'; return; }
-  if (jogo.in_checkmate()) { statusEl.textContent = 'Xeque-mate! ' + (jogo.turn() === 'w' ? nome2 : nome1) + ' venceu 🏆'; fim = true; return; }
-  if (jogo.in_draw() || jogo.in_stalemate()) { statusEl.textContent = 'Empate!'; fim = true; return; }
+  if (jogo.in_checkmate()) { if (meuLado && jogo.turn() !== meuLado) avisarFim('mate'); return; }
+  if (jogo.in_draw() || jogo.in_stalemate()) { if (meuLado) avisarFim('empate'); return; }
   const vez = jogo.turn() === meuLado ? 'Sua vez' : 'Vez do oponente';
   statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — ' + vez + (jogo.in_check() ? ' — XEQUE!' : '');
 }
@@ -109,11 +128,59 @@ async function sincronizar() {
     const d = await r.json();
     meuLado = d.lado; nome1 = d.p1; nome2 = d.p2;
     document.getElementById('assistindo').textContent = '👀 ' + d.espectadores + ' assistindo';
-    if (meuLado) document.getElementById('codigo')?.remove();
+    if (meuLado) { document.getElementById('codigo')?.remove(); document.getElementById('desistir').style.display = 'block'; }
+    if (d.fim && !fim) mostrarFim(d.fim);
     if (d.fen !== jogo.fen()) { jogo.load(d.fen); tempos = d.tempos; selecionada = null; }
     desenhar();
   } catch {}
 }
+function avisarFim(motivo) {
+  fetch('/xadrez/fim', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ sala, chave, motivo }) }).then(sincronizar);
+}
+function mostrarFim(f) {
+  fim = true;
+  const tela = document.getElementById('tela-fim');
+  const euVenci = meuLado && f.vencedor === meuLado;
+  const nomeVencedor = f.vencedor === 'w' ? nome1 : nome2;
+  let classe, icone, titulo, texto;
+  if (f.motivo === 'mate') {
+    classe = 'mate'; icone = '♚'; titulo = 'XEQUE-MATE!';
+    texto = euVenci ? 'Você destruiu o rei dele. Partida perfeita 🏆' : nomeVencedor + ' deu xeque-mate. O rei caiu.';
+    if (!euVenci && meuLado) tela.classList.add('treme');
+  } else if (!f.vencedor) {
+    classe = 'mate'; icone = '🤝'; titulo = 'EMPATE'; texto = 'Ninguém levou essa.';
+  } else if (euVenci) {
+    classe = 'vitoria'; icone = '🏆'; titulo = 'VITÓRIA!';
+    texto = f.motivo === 'desistiu' ? 'O oponente desistiu. Medo tem nome.' : 'O tempo dele acabou. Vitória sua!';
+  } else if (meuLado) {
+    classe = 'derrota'; icone = '💀'; titulo = 'DERROTA';
+    texto = f.motivo === 'desistiu' ? 'Você desistiu. Acontece com os fracos.' : 'Seu tempo acabou. O relógio te venceu.';
+  } else {
+    classe = 'mate'; icone = '♟️'; titulo = 'FIM DE JOGO'; texto = nomeVencedor + ' venceu a partida.';
+  }
+  tela.className = classe;
+  tela.style.display = 'flex';
+  document.getElementById('fim-icone').textContent = icone;
+  document.getElementById('fim-titulo').textContent = titulo;
+  document.getElementById('fim-texto').textContent = texto;
+  document.getElementById('desistir').style.display = 'none';
+  if (euVenci || f.motivo === 'mate') {
+    const cores = ['#fbbf24','#a855f7','#fff','#f472b6','#34d399'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('div');
+      c.className = 'confete';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = cores[i % cores.length];
+      c.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+      c.style.animationDelay = (Math.random() * 0.8) + 's';
+      tela.appendChild(c);
+    }
+  }
+}
+document.getElementById('desistir').onclick = () => {
+  if (confirm('Desistir da partida mesmo?')) avisarFim('desistiu');
+};
 function clicar(casa) {
   if (!meuLado || fim || jogo.turn() !== meuLado) return;
   if (selecionada) {
@@ -137,8 +204,8 @@ setInterval(() => {
   if (!fim && meuLado && jogo.history().length) {
     tempos[jogo.turn()] -= dt;
     if (tempos[jogo.turn()] <= 0) {
-      tempos[jogo.turn()] = 0; fim = true;
-      statusEl.textContent = 'Tempo esgotado! ' + (jogo.turn() === 'w' ? nome2 : nome1) + ' venceu 🏆';
+      tempos[jogo.turn()] = 0;
+      if (meuLado && jogo.turn() !== meuLado) avisarFim('tempo');
     }
   }
   const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -169,7 +236,26 @@ export function handleXadrezHttp(req, res) {
     if (cliente && !lado) s.espectadores.set(cliente, Date.now());
     for (const [id, t] of s.espectadores) if (Date.now() - t > 10000) s.espectadores.delete(id);
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado, espectadores: s.espectadores.size }));
+    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado, espectadores: s.espectadores.size, fim: s.fim }));
+    return true;
+  }
+  if (url.pathname === '/xadrez/fim' && req.method === 'POST') {
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; if (corpo.length > 10000) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const d = JSON.parse(corpo);
+        const s = salas.get(d.sala);
+        const lado = s && ladoDaChave(s, d.chave);
+        if (!lado || s.fim) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end('{"erro":"recusado"}'); return; }
+        if (d.motivo === 'desistiu') s.fim = { vencedor: lado === 'w' ? 'b' : 'w', motivo: 'desistiu' };
+        else if (d.motivo === 'mate') s.fim = { vencedor: lado, motivo: 'mate' };
+        else if (d.motivo === 'tempo') s.fim = { vencedor: lado, motivo: 'tempo' };
+        else if (d.motivo === 'empate') s.fim = { vencedor: null, motivo: 'empate' };
+        else { res.writeHead(400); res.end('{}'); return; }
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
+      } catch { res.writeHead(400); res.end('{}'); }
+    });
     return true;
   }
   if (url.pathname === '/xadrez/mover' && req.method === 'POST') {
