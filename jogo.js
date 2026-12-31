@@ -162,7 +162,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
     }
     if (text === '"comprar caixa' || text === '"comprar 2') {
       if (moedas < 100) { await send(`Caixa custa 100, você tem ${moedas} 🪙`); return true; }
-      const premio = 10 + Math.floor(Math.random() * 491);
+      const premio = Math.random() < 0.08 ? 110 + Math.floor(Math.random() * 391) : 5 + Math.floor(Math.random() * 91);
       await xpCol.updateOne({ groupJid: jid, userJid }, { $inc: { moedas: premio - 100 } }, { upsert: true });
       await send(premio >= 100 ? `🎁 Abriu a caixa e veio *${premio} moedas*! Lucrou ${premio - 100} 🤑` : `🎁 Veio só ${premio} moedas... perdeu ${100 - premio}. Casa sempre vence 😂`);
       return true;
