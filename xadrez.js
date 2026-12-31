@@ -162,6 +162,7 @@ async function sincronizar() {
     const r = await fetch('/xadrez/estado?sala=' + sala + '&chave=' + chave + '&cliente=' + clienteId);
     if (!r.ok) { meuLado = null; desenhar(); return; }
     const d = await r.json();
+    if (d.erro) { document.getElementById('status').textContent = '⚠️ Essa sala não existe mais (o servidor reiniciou). Cria outra com "xadrez @pessoa no grupo.'; return; }
     meuLado = d.lado; nome1 = d.p1; nome2 = d.p2;
     document.getElementById('assistindo').textContent = '👀 ' + d.espectadores + ' assistindo';
     if (meuLado) { document.getElementById('codigo')?.remove(); document.getElementById('desistir').style.display = 'block'; document.getElementById('btn-empate').style.display = 'block'; }
