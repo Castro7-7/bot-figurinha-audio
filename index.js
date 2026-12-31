@@ -619,19 +619,20 @@ async function start() {
             console.log('figurinha recebida, IA respondeu:', JSON.stringify(r));
             if (!r?.emoji && !isGroup) {
               const fallbacks = ['Kkkkk essa aí é boa 😂', 'Boa figurinha, aprovo 😌', 'Essa eu vou roubar pra mim 👀', 'Clássica demais essa 😂'];
-              await sock.sendMessage(jid, { react: { text: '😂', key: msg.key } });
               await sock.sendMessage(jid, { text: fallbacks[Math.floor(Math.random() * fallbacks.length)] }, { quoted: msg });
             }
             if (r?.emoji) {
-              await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
+              if (isGroup) await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
               if (r.texto) {
-                // Às vezes responde com figurinha de texto em vez de mensagem
+                // Às vezes responde com figurinha meme de verdade
                 if (Math.random() < 0.4) {
                   try {
-                    const textoSeguro = r.texto.replace(/[<>&"]/g, '');
-                    const svg = `<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" fill="#111"/><text x="256" y="270" font-size="52" font-family="sans-serif" font-weight="bold" fill="#fff" text-anchor="middle">${textoSeguro}</text></svg>`;
+                    const memeRes = await fetch('https://meme-api.com/gimme');
+                    const meme = await memeRes.json();
+                    const imgRes = await fetch(meme.url);
+                    const imgBuf = Buffer.from(await imgRes.arrayBuffer());
                     const respWebp = path.join(TMP, 'resp-' + Date.now() + '.webp');
-                    await sharp(Buffer.from(svg)).webp({ quality: 90 }).toFile(respWebp);
+                    await sharp(imgBuf).resize(512, 512, { fit: 'cover' }).webp({ quality: 85 }).toFile(respWebp);
                     await addStickerMetadata(respWebp);
                     await sock.sendMessage(jid, { sticker: { url: respWebp } }, { quoted: msg });
                     await fs.rm(respWebp, { force: true });
