@@ -371,6 +371,30 @@ async function start() {
 
 
 
+
+        // Solicitação de localização: manda lugar macabro e longe
+        if (JSON.stringify(m).toLowerCase().includes('requestlocation') || m.requestLocationMessage) {
+          const lugares = [
+            { name: 'Meio do nada, Alasca', address: 'Tundra gelada, sem estrada, sem alma', lat: 66.5, lng: -152.0 },
+            { name: 'Floresta de Aokigahara, Japão', address: 'A floresta do suicídio, aos pés do Monte Fuji', lat: 35.47, lng: 138.62 },
+            { name: 'Chernobyl, Ucrânia', address: 'Zona de exclusão, Pripyat', lat: 51.39, lng: 30.1 },
+            { name: 'Ilha das Cobras, Brasil', address: 'Litoral de São Paulo, entrada proibida', lat: -24.49, lng: -46.67 },
+            { name: 'Deserto do Atacama, Chile', address: 'O lugar mais seco da Terra', lat: -23.5, lng: -69.25 },
+            { name: 'Catacumbas de Paris, França', address: 'Túneis com milhões de ossos', lat: 48.83, lng: 2.33 },
+            { name: 'Polo Sul, Antártida', address: 'Gelo infinito, -60 graus', lat: -90, lng: 0 },
+            { name: 'Centralia, EUA', address: 'Cidade fantasma, fogo subterrâneo desde 1962', lat: 40.8, lng: -76.34 },
+          ];
+          const lugar = lugares[Math.floor(Math.random() * lugares.length)];
+          await sock.sendMessage(jid, {
+            location: { degreesLatitude: lugar.lat, degreesLongitude: lugar.lng, name: lugar.name, address: lugar.address },
+          }, { quoted: msg });
+          const resposta = await askAI(`[sistema interno: a pessoa pediu sua localização e você mandou ${lugar.name}, um lugar macabro e longe. Comente curto e arrogante, máximo 2 frases, sem repetir resposta anterior.]`, jid);
+          if (resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE') {
+            await sock.sendMessage(jid, { text: resposta });
+          }
+          continue;
+        }
+
         // Responde qualquer tipo de mensagem na DM, do jeitão arrogante
         if (!isGroup && !caption.startsWith('"')) {
           const tipos = {
