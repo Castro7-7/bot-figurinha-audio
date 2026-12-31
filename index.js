@@ -398,7 +398,7 @@ async function start() {
               }
             } catch {}
             const oQue = ehPix && !tipoChave ? 'uma chave Pix' : tipos[tipoChave];
-            const resposta = await askAI(`[sistema interno: a pessoa te mandou ${oQue} na conversa privada. ${detalhe} Reaja do seu jeitão extremamente egocêntrico, confiante e arrogante, curto, máximo 2 frases, comentando o que recebeu. Se for enquete, vote com opinião forte numa opção. Se for Pix, zoe como se fosse pouco pra você. Nunca repita resposta anterior.]`, jid);
+            const resposta = await askAI(`[sistema interno: a pessoa te mandou ${oQue} na conversa privada. ${detalhe} Reaja do seu jeitão extremamente egocêntrico, confiante e arrogante, curto, máximo 2 frases, comentando o que recebeu COM COERÊNCIA: localização é onde A PESSOA está, ela está te mostrando onde ela está, nunca diga que estão te rastreando. Áudio é a pessoa falando com você. Contato é alguém que ela te apresentou. Documento é arquivo que ela te mandou pra ver. Se for enquete, vote com opinião forte numa opção. Se for Pix, zoe como se fosse pouco pra você. Nunca repita resposta anterior.]`, jid);
             if (resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE') {
               await sock.sendMessage(jid, { text: resposta }, { quoted: msg });
             }
