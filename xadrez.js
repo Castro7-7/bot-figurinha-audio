@@ -3,17 +3,24 @@
 // privado com chave própria. Quem não tem a chave não entra nem joga.
 import crypto from 'node:crypto';
 
-const salas = new Map(); // sala -> { fen, tempos, p1, p2, chave1, chave2, criadoEm }
+const salas = new Map();
+let aoTerminar = null;
+export function setXadrezPayout(fn) { aoTerminar = fn; }
 const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-export function criarSalaXadrez(nome1, nome2) {
+export function criarSalaXadrez(nome1, nome2, opcoes = {}) {
   const sala = crypto.randomBytes(6).toString('hex');
   const chave1 = String(crypto.randomInt(1000, 10000));
   let chave2 = String(crypto.randomInt(1000, 10000));
   while (chave2 === chave1) chave2 = String(crypto.randomInt(1000, 10000));
+  const minutos = [3, 5, 10, 15].includes(opcoes.minutos) ? opcoes.minutos : 10;
   salas.set(sala, {
-    fen: FEN_INICIAL, tempos: { w: 600, b: 600 },
+    fen: FEN_INICIAL, tempos: { w: minutos * 60, b: minutos * 60 }, minutos,
     p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(), espectadores: new Map(), fim: null,
+    prontos: { w: false, b: false }, comecou: false, jogadas: [], ultima: null,
+    ofertaEmpate: null, revanche: { w: false, b: false },
+    aposta: opcoes.aposta || 0, grupoJid: opcoes.grupoJid || null,
+    user1: opcoes.user1 || null, user2: opcoes.user2 || null, pago: false,
   });
   // Limpa salas com mais de 6 horas
   for (const [id, s] of salas) if (Date.now() - s.criadoEm > 6 * 60 * 60 * 1000) salas.delete(id);
@@ -46,7 +53,13 @@ const PAGINA = `<!DOCTYPE html>
   .clara { background: #e8d0b3; } .escura { background: #9a6b4f; }
   .selecionada { outline: 3px solid #a855f7; outline-offset: -3px; }
   .destino { box-shadow: inset 0 0 0 4px rgba(168,85,247,.7); }
-  .branca { color: #fff; text-shadow: 0 1px 2px #000; } .preta { color: #111; text-shadow: 0 1px 2px #fff8; }
+  .branca { color: #fafafa; text-shadow: 0 2px 3px #000, 0 0 2px #000; } .preta { color: #141414; text-shadow: 0 1px 2px #fff9, 0 0 2px #fff6; }
+  .ultima { box-shadow: inset 0 0 0 100px rgba(250,204,21,.45); }
+  .xeque { box-shadow: inset 0 0 0 100px rgba(239,68,68,.65); }
+  #capturadas { width: min(92vw,480px); font-size: 22px; min-height: 28px; display:flex; justify-content:space-between; }
+  #jogadas { width: min(92vw,480px); max-height: 110px; overflow-y:auto; background:#14141d; border-radius:10px; padding:10px 14px; font-size:14px; line-height:1.7; color:#ccc; }
+  #botoes { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  #botoes button { background:#1f1f2b; color:#eee; border:1px solid #3a3a4d; border-radius:10px; padding:10px 16px; font-size:14px; cursor:pointer; }
   #desistir { background:#2a1215; color:#ff8a8a; border:1px solid #5c1f26; border-radius:10px; padding:10px 22px; font-size:15px; cursor:pointer; }
   #tela-fim { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px; z-index:10; text-align:center; padding:24px; }
   #tela-fim.vitoria { background:radial-gradient(circle at 50% 35%, #3b2a05, #0b0b10 70%); }
@@ -75,7 +88,13 @@ const PAGINA = `<!DOCTYPE html>
   <div class="relogio" id="rel-b">♔ 10:00</div>
   <div class="relogio" id="rel-p">♚ 10:00</div>
 </div>
+<div id="capturadas"><span id="cap-b"></span><span id="cap-p"></span></div>
 <div id="tabuleiro"></div>
+<div id="botoes">
+  <button id="btn-empate" style="display:none">🤝 Oferecer empate</button>
+  <button id="btn-revanche" style="display:none">🔁 Revanche</button>
+</div>
+<div id="jogadas">Jogadas aparecem aqui</div>
 <button id="desistir" style="display:none">🏳️ Desistir</button>
 <div id="tela-fim"><div id="fim-icone"></div><div id="fim-titulo"></div><div id="fim-texto"></div></div>
 <script>
@@ -91,6 +110,7 @@ let selecionada = null;
 let tempos = { w: 600, b: 600 };
 let ultimoTick = Date.now();
 let fim = false;
+let comecou = false, prontos = { w:false, b:false }, ultima = null, ofertaEmpate = null;
 const pecas = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
 const tab = document.getElementById('tabuleiro');
 const statusEl = document.getElementById('status');
@@ -105,12 +125,20 @@ function desenhar() {
     const div = document.createElement('div');
     div.className = 'casa ' + ((i + j) % 2 ? 'escura' : 'clara');
     if (casa === selecionada) div.classList.add('selecionada');
+    if (ultima && (casa === ultima.de || casa === ultima.para)) div.classList.add('ultima');
+    if (p && p.type === 'k' && jogo.in_check() && p.color === jogo.turn()) div.classList.add('xeque');
     if (destinos.includes(casa)) div.classList.add('destino');
     const p = pos[i][j];
     if (p) { div.textContent = pecas[p.type]; div.classList.add(p.color === 'w' ? 'branca' : 'preta'); }
     div.onclick = () => clicar(casa);
     tab.appendChild(div);
   }
+  const inicial = { p:8, n:2, b:2, r:2, q:1 };
+  const conta = { w:{}, b:{} };
+  for (const linha of pos) for (const pc of linha) if (pc) conta[pc.color][pc.type] = (conta[pc.color][pc.type] || 0) + 1;
+  const faltam = (cor) => Object.entries(inicial).map(([t,n]) => pecas[t].repeat(Math.max(0, n - (conta[cor][t] || 0)))).join('');
+  document.getElementById('cap-b').textContent = faltam('b');
+  document.getElementById('cap-p').textContent = faltam('w');
   atualizarStatus();
 }
 function atualizarStatus() {
@@ -118,6 +146,11 @@ function atualizarStatus() {
   if (!meuLado) { statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — você está assistindo. Jogador, digita seu código.'; return; }
   if (jogo.in_checkmate()) { if (meuLado && jogo.turn() !== meuLado) avisarFim('mate'); return; }
   if (jogo.in_draw() || jogo.in_stalemate()) { if (meuLado) avisarFim('empate'); return; }
+  if (!comecou) { statusEl.textContent = '⏳ ESPERANDO OPONENTE entrar...'; return; }
+  if (ofertaEmpate && ofertaEmpate !== meuLado) {
+    statusEl.innerHTML = 'O oponente ofereceu empate. <button onclick="avisarFim(\'empate\')" style="background:#a855f7;color:#fff;border:0;border-radius:8px;padding:4px 12px;cursor:pointer">Aceitar</button>';
+    return;
+  }
   const vez = jogo.turn() === meuLado ? 'Sua vez' : 'Vez do oponente';
   statusEl.textContent = nome1 + ' (brancas) x ' + nome2 + ' (pretas) — ' + vez + (jogo.in_check() ? ' — XEQUE!' : '');
 }
@@ -128,8 +161,16 @@ async function sincronizar() {
     const d = await r.json();
     meuLado = d.lado; nome1 = d.p1; nome2 = d.p2;
     document.getElementById('assistindo').textContent = '👀 ' + d.espectadores + ' assistindo';
-    if (meuLado) { document.getElementById('codigo')?.remove(); document.getElementById('desistir').style.display = 'block'; }
+    if (meuLado) { document.getElementById('codigo')?.remove(); document.getElementById('desistir').style.display = 'block'; document.getElementById('btn-empate').style.display = 'block'; }
+    comecou = d.comecou; prontos = d.prontos; ultima = d.ultima; ofertaEmpate = d.ofertaEmpate;
+    const lista = document.getElementById('jogadas');
+    if (d.jogadas?.length) {
+      let txt = '';
+      for (let i = 0; i < d.jogadas.length; i += 2) txt += (i/2+1) + '. ' + d.jogadas[i] + ' ' + (d.jogadas[i+1] || '') + '   ';
+      lista.textContent = txt; lista.scrollTop = lista.scrollHeight;
+    }
     if (d.fim && !fim) mostrarFim(d.fim);
+    if (!d.fim && fim) { fim = false; document.getElementById('tela-fim').style.display = 'none'; }
     if (d.fen !== jogo.fen()) { jogo.load(d.fen); tempos = d.tempos; selecionada = null; }
     desenhar();
   } catch {}
@@ -164,7 +205,7 @@ function mostrarFim(f) {
   document.getElementById('fim-icone').textContent = icone;
   document.getElementById('fim-titulo').textContent = titulo;
   document.getElementById('fim-texto').textContent = texto;
-  document.getElementById('desistir').style.display = 'none';
+  document.getElementById('desistir').style.display = 'none'; document.getElementById('btn-empate').style.display = 'none'; document.getElementById('btn-revanche').style.display = meuLado ? 'block' : 'none'; document.getElementById('tela-fim').appendChild(document.getElementById('btn-revanche'));
   if (euVenci || f.motivo === 'mate') {
     const cores = ['#fbbf24','#a855f7','#fff','#f472b6','#34d399'];
     for (let i = 0; i < 60; i++) {
@@ -178,6 +219,8 @@ function mostrarFim(f) {
     }
   }
 }
+document.getElementById('btn-empate').onclick = () => avisarFim('ofertaEmpate');
+document.getElementById('btn-revanche').onclick = () => { avisarFim('revanche'); document.getElementById('fim-texto').textContent = 'Revanche pedida, esperando o oponente aceitar...'; };
 document.getElementById('desistir').onclick = () => {
   if (confirm('Desistir da partida mesmo?')) avisarFim('desistiu');
 };
@@ -187,8 +230,9 @@ function clicar(casa) {
     const mov = jogo.move({ from: selecionada, to: casa, promotion: 'q' });
     if (mov) {
       selecionada = null;
+      try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value = mov.captured ? 220 : 440; g.gain.setValueAtTime(0.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.15); } catch {}
       fetch('/xadrez/mover', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sala, chave, fen: jogo.fen(), tempos }) }).then(sincronizar);
+        body: JSON.stringify({ sala, chave, fen: jogo.fen(), tempos, san: mov.san, de: mov.from, para: mov.to }) }).then(sincronizar);
       desenhar();
       return;
     }
@@ -201,7 +245,7 @@ setInterval(() => {
   const agora = Date.now();
   const dt = (agora - ultimoTick) / 1000;
   ultimoTick = agora;
-  if (!fim && meuLado && jogo.history().length) {
+  if (!fim && meuLado && comecou && jogo.history().length) {
     tempos[jogo.turn()] -= dt;
     if (tempos[jogo.turn()] <= 0) {
       tempos[jogo.turn()] = 0;
@@ -232,11 +276,12 @@ export function handleXadrezHttp(req, res) {
     const s = salas.get(url.searchParams.get('sala'));
     if (!s) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"erro":"sala nao existe"}'); return true; }
     const lado = ladoDaChave(s, url.searchParams.get('chave'));
+    if (lado) { s.prontos[lado] = true; if (s.prontos.w && s.prontos.b) s.comecou = true; }
     const cliente = url.searchParams.get('cliente');
     if (cliente && !lado) s.espectadores.set(cliente, Date.now());
     for (const [id, t] of s.espectadores) if (Date.now() - t > 10000) s.espectadores.delete(id);
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado, espectadores: s.espectadores.size, fim: s.fim }));
+    res.end(JSON.stringify({ fen: s.fen, tempos: s.tempos, p1: s.p1, p2: s.p2, lado, espectadores: s.espectadores.size, fim: s.fim, prontos: s.prontos, comecou: s.comecou, jogadas: s.jogadas, ultima: s.ultima, ofertaEmpate: s.ofertaEmpate, aposta: s.aposta, minutos: s.minutos }));
     return true;
   }
   if (url.pathname === '/xadrez/fim' && req.method === 'POST') {
@@ -248,11 +293,22 @@ export function handleXadrezHttp(req, res) {
         const s = salas.get(d.sala);
         const lado = s && ladoDaChave(s, d.chave);
         if (!lado || s.fim) { res.writeHead(403, { 'Content-Type': 'application/json' }); res.end('{"erro":"recusado"}'); return; }
+        if (d.motivo === 'ofertaEmpate') { s.ofertaEmpate = lado; res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); return; }
+        if (d.motivo === 'revanche') {
+          s.revanche[lado] = true;
+          if (s.revanche.w && s.revanche.b) {
+            s.fen = FEN_INICIAL; s.tempos = { w: s.minutos * 60, b: s.minutos * 60 };
+            s.fim = null; s.jogadas = []; s.ultima = null; s.ofertaEmpate = null;
+            s.revanche = { w: false, b: false }; s.prontos = { w: true, b: true }; s.comecou = true; s.pago = false;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}'); return;
+        }
         if (d.motivo === 'desistiu') s.fim = { vencedor: lado === 'w' ? 'b' : 'w', motivo: 'desistiu' };
         else if (d.motivo === 'mate') s.fim = { vencedor: lado, motivo: 'mate' };
         else if (d.motivo === 'tempo') s.fim = { vencedor: lado, motivo: 'tempo' };
         else if (d.motivo === 'empate') s.fim = { vencedor: null, motivo: 'empate' };
         else { res.writeHead(400); res.end('{}'); return; }
+        if (s.aposta && !s.pago && aoTerminar) { s.pago = true; aoTerminar(s).catch(() => {}); }
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
       } catch { res.writeHead(400); res.end('{}'); }
     });
@@ -273,6 +329,9 @@ export function handleXadrezHttp(req, res) {
         }
         s.fen = d.fen;
         if (d.tempos) s.tempos = d.tempos;
+        if (d.san) s.jogadas.push(d.san);
+        if (d.de && d.para) s.ultima = { de: d.de, para: d.para };
+        s.ofertaEmpate = null;
         res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{"ok":true}');
       } catch {
         res.writeHead(400, { 'Content-Type': 'application/json' }); res.end('{"erro":"ruim"}');

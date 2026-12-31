@@ -11,7 +11,7 @@ function pontua(jid, user) {
   pontos.set(chave, (pontos.get(chave) || 0) + 1);
 }
 export async function handleJogos(sock, msg, jid, textoBruto, helpers) {
-  const { isGroup } = helpers;
+  const { isGroup, xpCol } = helpers;
   const cmd = textoBruto.trim();
   const lower = cmd.toLowerCase();
   const arg = cmd.replace(/^"\S+\s*/, '').trim();
@@ -94,16 +94,30 @@ export async function handleJogos(sock, msg, jid, textoBruto, helpers) {
 
   if (lower.startsWith('"xadrez')) {
     const mencionados = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
-    if (!mencionados.length) { await send('Marca quem você quer enfrentar: "xadrez @pessoa'); return true; }
-    const { sala, chave1, chave2 } = criarSalaXadrez(msg.pushName || 'Jogador 1', '@' + mencionados[0].split('@')[0]);
+    if (!mencionados.length) { await send('Marca quem você quer enfrentar: "xadrez @pessoa (ou "xadrez apostado 100 @pessoa)'); return true; }
+    const minutosMatch = lower.match(/\b(3|5|10|15)\s*min/);
+    const minutos = minutosMatch ? Number(minutosMatch[1]) : 10;
+    let aposta = 0;
+    if (lower.includes('apostado')) {
+      aposta = parseInt((lower.match(/apostado\s+(\d+)/) || [])[1] || '0', 10);
+      if (!aposta) { await send('Manda assim: "xadrez apostado 100 @pessoa'); return true; }
+      if (!xpCol) { await send('Banco de moedas indisponível agora.'); return true; }
+      const d1 = await xpCol.findOne({ groupJid: jid, userJid: user });
+      const d2 = await xpCol.findOne({ groupJid: jid, userJid: mencionados[0] });
+      if ((d1?.moedas || 0) < aposta) { await send(`Você não tem ${aposta} moedas. Seu saldo: ${d1?.moedas || 0}.`); return true; }
+      if ((d2?.moedas || 0) < aposta) { await send(`@${mencionados[0].split('@')[0]} não tem ${aposta} moedas pra cobrir a aposta.`, mencionados); return true; }
+      await xpCol.updateOne({ groupJid: jid, userJid: user }, { $inc: { moedas: -aposta } });
+      await xpCol.updateOne({ groupJid: jid, userJid: mencionados[0] }, { $inc: { moedas: -aposta } });
+    }
+    const { sala, chave1, chave2 } = criarSalaXadrez(msg.pushName || 'Jogador 1', '@' + mencionados[0].split('@')[0],
+      { minutos, aposta, grupoJid: jid, user1: user, user2: mencionados[0] });
     const link = `https://bot-figurinha-audio.onrender.com/xadrez?sala=${sala}`;
-    // Código privado pra cada jogador; o link do grupo é só pra assistir
     await sock.sendMessage(user, { text: '♟️ Seu código de jogador de xadrez (BRANCAS), abre o link do grupo e digita ele. Não compartilha:' }).catch(() => {});
     await sock.sendMessage(user, { text: chave1 }).catch(() => {});
     await sock.sendMessage(mencionados[0], { text: '♟️ Seu código de jogador de xadrez (PRETAS), abre o link do grupo e digita ele. Não compartilha:' }).catch(() => {});
     await sock.sendMessage(mencionados[0], { text: chave2 }).catch(() => {});
     await sock.sendMessage(jid, {
-      text: `♟️ *DESAFIO DE XADREZ*\n\n@${mencionados[0].split('@')[0]}, você foi desafiado!\n\n${link}\n\nOs dois jogadores receberam o código no privado. O resto do grupo pode abrir o link e assistir. 10 minutos pra cada um no relógio.`,
+      text: `♟️ *DESAFIO DE XADREZ*${aposta ? ` — 💰 APOSTADO: ${aposta} moedas de cada um, vencedor leva ${aposta * 2}` : ''}\n\n@${mencionados[0].split('@')[0]}, você foi desafiado!\n\n${link}\n\nOs dois jogadores receberam o código no privado. O resto do grupo pode abrir o link e assistir. ${minutos} minutos pra cada um, relógio só anda quando os dois entrarem.`,
       mentions: mencionados,
     }, { quoted: msg });
     return true;

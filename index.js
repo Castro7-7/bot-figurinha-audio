@@ -21,7 +21,7 @@ import { handleUtilidades, avisoAfk } from './utilidades.js';
 import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './administracao.js';
 import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
-import { handleXadrezHttp } from './xadrez.js';
+import { handleXadrezHttp, setXadrezPayout } from './xadrez.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
@@ -192,6 +192,16 @@ if (process.env.MONGODB_URI) {
     faturaCol = client.db('bot-figurinha').collection('faturamento');
     legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
+    setXadrezPayout(async (sala) => {
+      if (!xpCol || !sala.aposta) return;
+      if (!sala.fim?.vencedor) {
+        await xpCol.updateOne({ groupJid: sala.grupoJid, userJid: sala.user1 }, { $inc: { moedas: sala.aposta } }, { upsert: true });
+        await xpCol.updateOne({ groupJid: sala.grupoJid, userJid: sala.user2 }, { $inc: { moedas: sala.aposta } }, { upsert: true });
+        return;
+      }
+      const vencedor = sala.fim.vencedor === 'w' ? sala.user1 : sala.user2;
+      await xpCol.updateOne({ groupJid: sala.grupoJid, userJid: vencedor }, { $inc: { moedas: sala.aposta * 2 } }, { upsert: true });
+    });
   }).catch((e) => console.error('Mongo rank:', e.message));
 }
 const memCounts = new Map(); // reserva quando não tem Mongo
@@ -388,7 +398,7 @@ async function start() {
 
         if (await handleBrincadeiras(sock, msg, jid, rawTextGlobal, { askAI, isGroup }).catch(() => false)) continue;
 
-        if (await handleJogos(sock, msg, jid, rawTextGlobal, { isGroup }).catch(() => false)) continue;
+        if (await handleJogos(sock, msg, jid, rawTextGlobal, { isGroup, xpCol }).catch(() => false)) continue;
 
         avisoAfk(sock, msg, jid);
         if (await handleUtilidades(sock, msg, jid, rawTextGlobal, { isGroup, saveMedia, quotedMedia, tmp: TMP, enqueueSticker }).catch(() => false)) continue;
