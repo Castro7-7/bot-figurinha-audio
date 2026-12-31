@@ -1230,7 +1230,7 @@ async function start() {
           let pct = hash % 101;
           // Par especial: sempre entre 95% e 98%, resolvendo código interno
           {
-            const paresEspeciais = [933930939, 577478756, 67653377, 991638797, 591923437, 237181830, 25020800, 251075936, 567034297, 416109887, 433711904, 703851863, 615603048, 853214587, 91229639, 999890747, 899439183, 341510593, 788535172, 232632026, 254773784, 973914044, 178136337, 527543046, 625346728, 659253398, 174993915, 766063260, 133371509];
+            const paresEspeciais = [933930939, 577478756, 67653377, 991638797, 591923437, 237181830, 25020800, 251075936, 567034297, 416109887, 433711904, 703851863, 615603048, 853214587, 91229639, 999890747, 899439183, 341510593, 788535172, 232632026, 254773784, 973914044, 178136337, 527543046, 625346728, 659253398, 174993915, 766063260, 133371509, 932411498, 254872853, 849089168];
             const resolver = async (j) => {
               if (!j.endsWith('@lid')) return j;
               try {
@@ -1240,7 +1240,7 @@ async function start() {
             };
             const [ra, rb] = await Promise.all([resolver(a), resolver(b)]);
             const variantes = [];
-            const norm = (j) => j.split('@')[0].replace(/\D/g, '');
+            const norm = (j) => j.split('@')[0].split(':')[0].replace(/\D/g, '');
             for (const x of [a, ra]) for (const y of [b, rb]) {
               variantes.push([x, y].sort().join('|'));
               variantes.push([norm(x), norm(y)].sort().join('|'));
