@@ -1187,7 +1187,7 @@ async function start() {
           }
           // Reação ocasional a mensagem engraçada/zoação
           const funny = /\b(feio|feia|burro|burra|idiota|otário|otario|trouxa|corno|kkk+|haha|engraçado|morreu|fodeu)\b/i.test(rawTextGlobal);
-          if (funny && Math.random() < 0.35) {
+          if (funny && Math.random() < 0.2) {
             const emojis = ['🤣', '😅', '😂', '💀', '🫢', '👀'];
             await sock.sendMessage(jid, { react: { text: emojis[Math.floor(Math.random() * emojis.length)], key: msg.key } });
           }
