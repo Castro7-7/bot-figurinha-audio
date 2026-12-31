@@ -93,7 +93,7 @@ export async function handleUtilidades(sock, msg, jid, textoBruto, helpers) {
       return true;
     }
 
-    if (lower.startsWith('"imagina') || lower.startsWith('"imagem')) {
+    if (lower.startsWith('"imagina') || lower.startsWith('"imagem') || lower.startsWith('"imagine')) {
       if (!arg) { await send('Manda: "imagina um gol rebaixado na lua'); return true; }
       await send('🎨 Criando, peraí...');
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(arg)}?width=1024&height=1024&nologo=true&seed=${Date.now() % 100000}`;
