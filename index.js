@@ -1237,10 +1237,20 @@ async function start() {
               } catch { return j; }
             };
             const [ra, rb] = await Promise.all([resolver(a), resolver(b)]);
-            const chaveReal = [ra, rb].sort().join('|');
-            let hPar = 0;
-            for (const ch of chaveReal) hPar = (hPar * 31 + ch.charCodeAt(0)) % 1000000007;
-            if (paresEspeciais.includes(hPar)) pct = 95 + (hPar % 4);
+            const variantes = [];
+            const norm = (j) => j.split('@')[0].replace(/\D/g, '');
+            for (const x of [a, ra]) for (const y of [b, rb]) {
+              variantes.push([x, y].sort().join('|'));
+              variantes.push([norm(x), norm(y)].sort().join('|'));
+              variantes.push([norm(x).slice(-8), norm(y).slice(-8)].sort().join('|'));
+              variantes.push([norm(x).slice(-9), norm(y).slice(-9)].sort().join('|'));
+            }
+            for (const chaveReal of variantes) {
+              let hPar = 0;
+              for (const ch of chaveReal) hPar = (hPar * 31 + ch.charCodeAt(0)) % 1000000007;
+              if (paresEspeciais.includes(hPar)) { pct = 95 + (hPar % 4); break; }
+            }
+            console.log('ship marcados:', a, b, 'resolvidos:', ra, rb);
           }
           // Segredo do dono: número no final força o resultado
           if (isOwner(msg)) {
