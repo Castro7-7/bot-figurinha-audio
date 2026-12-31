@@ -138,12 +138,25 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
     const fotoCmds = ['"redonda', '"wasted', '"preso', '"rip', '"procurado', ...Object.keys(FILTROS)];
     if (fotoCmds.includes(lower.split(' ')[0])) {
       const alvo = legendaBruta ? msg : quotedMedia(msg);
-      if (!alvo?.message?.imageMessage) {
-        await sock.sendMessage(jid, { text: 'Manda a foto com o comando na legenda, ou marca uma foto 😂' }, { quoted: msg });
+      const mencionados = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+      let buf;
+      let imgPath = null;
+      if (mencionados.length) {
+        try {
+          const url = await sock.profilePictureUrl(mencionados[0], 'image');
+          const r = await fetch(url);
+          buf = Buffer.from(await r.arrayBuffer());
+        } catch {
+          await sock.sendMessage(jid, { text: 'Essa pessoa esconde a foto de perfil, covarde 😂' }, { quoted: msg });
+          return true;
+        }
+      } else if (alvo?.message?.imageMessage) {
+        imgPath = await saveMedia(alvo, sock, 'jpg');
+        buf = await fs.readFile(imgPath);
+      } else {
+        await sock.sendMessage(jid, { text: 'Manda a foto com o comando na legenda, marca uma foto, ou marca a pessoa: "preso @pessoa 😂' }, { quoted: msg });
         return true;
       }
-      const imgPath = await saveMedia(alvo, sock, 'jpg');
-      const buf = await fs.readFile(imgPath);
       let img = sharp(buf).resize(512, 512, { fit: 'cover' });
       const c = lower.split(' ')[0];
       if (FILTROS[c]) img = await FILTROS[c](img, buf);
@@ -166,7 +179,7 @@ export async function handleFigurinhas(sock, msg, jid, textoBruto, legendaBruta,
       await sharp(png).webp({ quality: 88 }).toFile(out);
       await addStickerMetadata(out);
       await enviarSticker(out);
-      await fs.rm(imgPath, { force: true });
+      if (imgPath) await fs.rm(imgPath, { force: true });
       return true;
     }
   } catch (e) {
