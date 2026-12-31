@@ -693,7 +693,7 @@ async function start() {
         const stickerInner = m.stickerMessage || m.audioStickerMessage?.message?.stickerMessage || m.audioStickerMessage?.stickerMessage;
         if (stickerInner && (m.stickerMessage || m.audioStickerMessage)) {
           // No privado responde sempre; em grupo, chance pequena pra não encher
-          if (isGroup && Math.random() > 1 / 12) continue;
+          if (isGroup && Math.random() > 1 / 3) continue;
           try {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
@@ -709,7 +709,7 @@ async function start() {
               if (isGroup) await sock.sendMessage(jid, { react: { text: r.emoji, key: msg.key } });
               if (r.texto) {
                 // Às vezes responde com figurinha meme de verdade
-                if (Math.random() < 0.4) {
+                if (isGroup || Math.random() < 0.5) {
                   try {
                     const termos = ['shitpost', 'shitposting', 'meme reaction', 'funny reaction', 'bruh', 'cringe', 'fail', 'laughing', 'angry meme', 'confused meme'];
                     const termo = termos[Math.floor(Math.random() * termos.length)];
