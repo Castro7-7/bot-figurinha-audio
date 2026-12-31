@@ -56,6 +56,8 @@ const PAGINA = `<!DOCTYPE html>
   .branca { color: #fafafa; text-shadow: 0 2px 3px #000, 0 0 2px #000; } .preta { color: #141414; text-shadow: 0 1px 2px #fff9, 0 0 2px #fff6; }
   .ultima { box-shadow: inset 0 0 0 100px rgba(250,204,21,.45); }
   .xeque { box-shadow: inset 0 0 0 100px rgba(239,68,68,.65); }
+  .mate-final { animation: pulsar-mate .55s ease-in-out infinite alternate; z-index: 2; }
+  @keyframes pulsar-mate { from { box-shadow: inset 0 0 0 100px rgba(168,85,247,.25); transform: scale(1); } to { box-shadow: inset 0 0 0 100px rgba(239,68,68,.85); transform: scale(1.12); } }
   #capturadas { width: min(92vw,480px); font-size: 22px; min-height: 28px; display:flex; justify-content:space-between; }
   #jogadas { width: min(92vw,480px); max-height: 110px; overflow-y:auto; background:#14141d; border-radius:10px; padding:10px 14px; font-size:14px; line-height:1.7; color:#ccc; }
   #botoes { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
@@ -126,7 +128,8 @@ function desenhar() {
     div.className = 'casa ' + ((i + j) % 2 ? 'escura' : 'clara');
     if (casa === selecionada) div.classList.add('selecionada');
     if (ultima && (casa === ultima.de || casa === ultima.para)) div.classList.add('ultima');
-    if (p && p.type === 'k' && jogo.in_check() && p.color === jogo.turn()) div.classList.add('xeque');
+    if (p && p.type === 'k' && jogo.in_check() && p.color === jogo.turn()) div.classList.add(jogo.in_checkmate() ? 'mate-final' : 'xeque');
+    if (jogo.in_checkmate() && ultima && (casa === ultima.de || casa === ultima.para)) div.classList.add('mate-final');
     if (destinos.includes(casa)) div.classList.add('destino');
     const p = pos[i][j];
     if (p) { div.textContent = pecas[p.type]; div.classList.add(p.color === 'w' ? 'branca' : 'preta'); }
@@ -169,7 +172,7 @@ async function sincronizar() {
       for (let i = 0; i < d.jogadas.length; i += 2) txt += (i/2+1) + '. ' + d.jogadas[i] + ' ' + (d.jogadas[i+1] || '') + '   ';
       lista.textContent = txt; lista.scrollTop = lista.scrollHeight;
     }
-    if (d.fim && !fim) mostrarFim(d.fim);
+    if (d.fim && !fim) { if (d.fim.motivo === 'mate') { desenhar(); setTimeout(() => mostrarFim(d.fim), 2800); fim = 'esperando'; } else mostrarFim(d.fim); }
     if (!d.fim && fim) { fim = false; document.getElementById('tela-fim').style.display = 'none'; }
     if (d.fen !== jogo.fen()) { jogo.load(d.fen); tempos = d.tempos; selecionada = null; }
     desenhar();
