@@ -97,8 +97,10 @@ export async function handleJogos(sock, msg, jid, textoBruto, helpers) {
     const { sala, chave1, chave2 } = criarSalaXadrez(msg.pushName || 'Jogador 1', '@' + mencionados[0].split('@')[0]);
     const link = `https://bot-figurinha-audio.onrender.com/xadrez?sala=${sala}`;
     // Código privado pra cada jogador; o link do grupo é só pra assistir
-    await sock.sendMessage(user, { text: `♟️ Seu código de jogador de xadrez (BRANCAS): *${chave1}*\nAbre o link do grupo e digita ele pra jogar. Não compartilha.` }).catch(() => {});
-    await sock.sendMessage(mencionados[0], { text: `♟️ Seu código de jogador de xadrez (PRETAS): *${chave2}*\nAbre o link do grupo e digita ele pra jogar. Não compartilha.` }).catch(() => {});
+    await sock.sendMessage(user, { text: '♟️ Seu código de jogador de xadrez (BRANCAS), abre o link do grupo e digita ele. Não compartilha:' }).catch(() => {});
+    await sock.sendMessage(user, { text: chave1 }).catch(() => {});
+    await sock.sendMessage(mencionados[0], { text: '♟️ Seu código de jogador de xadrez (PRETAS), abre o link do grupo e digita ele. Não compartilha:' }).catch(() => {});
+    await sock.sendMessage(mencionados[0], { text: chave2 }).catch(() => {});
     await sock.sendMessage(jid, {
       text: `♟️ *DESAFIO DE XADREZ*\n\n@${mencionados[0].split('@')[0]}, você foi desafiado!\n\n${link}\n\nOs dois jogadores receberam o código no privado. O resto do grupo pode abrir o link e assistir. 10 minutos pra cada um no relógio.`,
       mentions: mencionados,

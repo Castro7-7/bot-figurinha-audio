@@ -8,8 +8,9 @@ const FEN_INICIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export function criarSalaXadrez(nome1, nome2) {
   const sala = crypto.randomBytes(6).toString('hex');
-  const chave1 = crypto.randomBytes(16).toString('hex');
-  const chave2 = crypto.randomBytes(16).toString('hex');
+  const chave1 = String(crypto.randomInt(100000, 1000000));
+  let chave2 = String(crypto.randomInt(100000, 1000000));
+  while (chave2 === chave1) chave2 = String(crypto.randomInt(100000, 1000000));
   salas.set(sala, {
     fen: FEN_INICIAL, tempos: { w: 600, b: 600 },
     p1: nome1, p2: nome2, chave1, chave2, criadoEm: Date.now(), espectadores: new Map(),
