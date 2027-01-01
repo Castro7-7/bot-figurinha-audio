@@ -38,7 +38,8 @@ async function stickerDeSvg(svg, tmp, nome) {
 }
 function svgTexto(texto, { fundo, cor, contorno }) {
   const linhas = quebra(texto, 14);
-  const fonte = linhas.length <= 2 ? 92 : linhas.length <= 4 ? 72 : 54;
+  const maior = Math.max(...linhas.map((l) => l.length), 1);
+  const fonte = Math.min(linhas.length <= 2 ? 92 : linhas.length <= 4 ? 72 : 54, Math.floor(460 / (maior * 0.58)));
   const y0 = 256 - (linhas.length - 1) * fonte * 0.62;
   const textos = linhas.map((l, i) =>
     `<text x="256" y="${y0 + i * fonte * 1.24}" font-size="${fonte}" font-family="sans-serif" font-weight="bold" fill="${cor}" text-anchor="middle" ${contorno ? `stroke="#000" stroke-width="10" paint-order="stroke"` : ''}>${esc(l)}</text>`).join('');
