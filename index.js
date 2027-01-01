@@ -66,6 +66,7 @@ function quotedMedia(msg) {
 const chatHistory = new Map();
 const enquetes = new Map();
 const gruposSilenciados = new Set();
+const msgsProcessadas = new Set();
 const eventosOff = new Set();
 const interacoesOff = new Set();
 const configAluguel = { preco: 25, dias: 30 };
@@ -425,6 +426,9 @@ async function start() {
     for (const msg of messages) {
       try {
         if (!msg.message || msg.key.fromMe) continue;
+        if (msgsProcessadas.has(msg.key.id)) continue;
+        msgsProcessadas.add(msg.key.id);
+        if (msgsProcessadas.size > 500) msgsProcessadas.clear();
         const jid = msg.key.remoteJid;
         const m = msg.message.ephemeralMessage?.message || msg.message.viewOnceMessage?.message || msg.message.viewOnceMessageV2?.message || msg.message;
         const text = (m.conversation || m.extendedTextMessage?.text || '').trim().toLowerCase().replace(/[“”„«»‚‘’]/g, '"');
@@ -1591,8 +1595,19 @@ async function start() {
               ], { timeout: 120000 });
             } catch (e) {
               console.error('yt-dlp:', e.message);
-              await sock.sendMessage(jid, { text: 'Não consegui baixar esse vídeo. Link privado, quebrado ou o site bloqueou. Manda o vídeo direto que eu faço.' }, { quoted: msg });
-              return;
+              try {
+                const api = await fetch('https://www.tikwm.com/api/?url=' + encodeURIComponent(linkMatch[1]));
+                const dados = await api.json();
+                const videoUrl = dados?.data?.play || dados?.data?.wmplay;
+                if (!videoUrl) throw new Error('sem video reserva');
+                const vr = await fetch(videoUrl);
+                if (!vr.ok) throw new Error('download reserva');
+                await fs.writeFile(input, Buffer.from(await vr.arrayBuffer()));
+              } catch (e2) {
+                console.error('reserva:', e2.message);
+                await sock.sendMessage(jid, { text: 'Não consegui baixar esse vídeo. Link privado, quebrado ou o site bloqueou. Manda o vídeo direto que eu faço.' }, { quoted: msg });
+                return;
+              }
             }
             const stickerOut = path.join(TMP, `${Date.now()}-figaudio.webp`);
             const audioOut = path.join(TMP, `${Date.now()}-figaudio.ogg`);
