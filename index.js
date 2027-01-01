@@ -68,6 +68,7 @@ const chatHistory = new Map();
 const enquetes = new Map();
 const gruposSilenciados = new Set();
 const msgsProcessadas = new Set();
+let sockRef = null;
 const ultimoComando = new Map();
 const eventosOff = new Set();
 const interacoesOff = new Set();
@@ -206,7 +207,11 @@ if (process.env.MONGODB_URI) {
       const grupos = await xpCol.distinct('groupJid').catch(() => []);
       const pessoas = await xpCol.countDocuments().catch(() => 0);
       const top = await xpCol.find({}).sort({ xp: -1 }).limit(24).toArray().catch(() => []);
-      const nos = top.filter((d) => d.name).map((d) => ({ nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0 }));
+      const nos = [];
+      for (const d of top.filter((x) => x.name)) {
+        const foto = sockRef ? await sockRef.profilePictureUrl(d.userJid, 'image').catch(() => null) : null;
+        nos.push({ nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0, foto });
+      }
       return { grupos: grupos.length, pessoas, nos };
     });
     configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
@@ -350,7 +355,7 @@ async function start() {
       console.log('Escaneie o QR code com o WhatsApp do número do bot:');
       qrcode.generate(qr, { small: true });
     }
-    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol, { has: (g) => gruposSilenciados.has(g) || eventosOff.has(g) });
+    if (connection === 'open') { sockRef = sock; console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol, { has: (g) => gruposSilenciados.has(g) || eventosOff.has(g) });
       if (timerTemporada) clearInterval(timerTemporada);
       timerTemporada = setInterval(async () => {
         if (!xpCol) return;

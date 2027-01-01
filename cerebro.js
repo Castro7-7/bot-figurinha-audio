@@ -53,9 +53,13 @@ function nos(lista){
     cx.fillStyle='rgba(20,8,45,0.72)';cx.strokeStyle='rgba(168,85,247,0.9)';cx.lineWidth=3;
     cx.beginPath();cx.roundRect(4,14,248,68,18);cx.fill();cx.stroke();
     cx.fillStyle='#fff';cx.font='bold 30px sans-serif';cx.textAlign='center';
-    cx.fillText(String(p.nome).slice(0,16),128,48);
+    cx.fillText(String(p.nome).slice(0,16),150,48);
+    if(p.foto){const im=new Image();im.crossOrigin='anonymous';
+      im.onload=()=>{cx.save();cx.beginPath();cx.arc(42,48,28,0,7);cx.clip();
+        cx.drawImage(im,14,20,56,56);cx.restore();tex.needsUpdate=true;};
+      im.src=p.foto;}
     cx.fillStyle='#c4b5fd';cx.font='22px sans-serif';
-    cx.fillText(p.xp+' XP · '+p.moedas+' moedas',128,74);
+    cx.fillText(p.xp+' XP · '+p.moedas+' moedas',150,74);
     const tex=new THREE.CanvasTexture(cv);
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
     const ang=(i/lista.length)*Math.PI*2, raio=3.6+(i%3)*0.55;
