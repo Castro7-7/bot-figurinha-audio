@@ -930,7 +930,7 @@ async function start() {
           await sock.sendMessage(jid, { text: `🏆 *Top geral*\n\n${linhas.join('\n')}` }, { quoted: msg });
           continue;
         }
-        if (text.startsWith('"aviso ') && isOwner(msg)) {
+        if (text.startsWith('"aviso')) { console.log('aviso pedido, dono:', isOwner(msg)); if (!isOwner(msg)) { await sock.sendMessage(jid, { text: 'Só o dono manda aviso 😌' }, { quoted: msg }); continue; }
           const aviso = rawTextGlobal.replace(/^"aviso\s+/i, '').trim();
           const grupos = await sock.groupFetchAllParticipating().catch(() => ({}));
           let enviados = 0;
