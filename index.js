@@ -338,7 +338,7 @@ async function start() {
       console.log('Escaneie o QR code com o WhatsApp do número do bot:');
       qrcode.generate(qr, { small: true });
     }
-    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol);
+    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol, gruposSilenciados);
       if (timerTemporada) clearInterval(timerTemporada);
       timerTemporada = setInterval(async () => {
         if (!xpCol) return;

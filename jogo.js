@@ -43,14 +43,14 @@ async function soltaCaixa(sock, groupJid) {
   }, 10 * 60 * 1000);
 }
 
-export function iniciaTimerCaixa(sock, xpColRef) {
+export function iniciaTimerCaixa(sock, xpColRef, silenciados) {
   if (timerCaixa) clearInterval(timerCaixa);
   timerCaixa = setInterval(async () => {
     const xpCol = xpColRef();
     if (!xpCol) return;
     const grupos = await xpCol.distinct('groupJid').catch(() => []);
     for (const groupJid of grupos) {
-      if (caixas.has(groupJid)) continue;
+      if (caixas.has(groupJid) || silenciados?.has(groupJid)) continue;
       // mínimo de 2 horas entre caixas no mesmo grupo
       if (Date.now() - (ultimaCaixa.get(groupJid) || 0) < 2 * 3600000) continue;
       // barra enche sozinha com o tempo: +6 a cada 10 minutos
