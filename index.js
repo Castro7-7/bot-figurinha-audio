@@ -1514,7 +1514,7 @@ async function start() {
           .some((j) => botNums.includes(j.split(':')[0].split('@')[0]));
         const repliedToBot = ctxInfo?.participant
           && botNums.includes(ctxInfo.participant.split(':')[0].split('@')[0]);
-        const rawText = (m.conversation || m.extendedTextMessage?.text || '').trim();
+        const rawText = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
         console.log('msg', { isGroup, mentioned, repliedToBot, botNums, mentionedJid: ctxInfo?.mentionedJid, participant: ctxInfo?.participant, text: rawText.slice(0, 40) });
         if ((!isGroup || mentioned || repliedToBot) && rawText && !rawText.startsWith('"') && !rawText.startsWith('"')) {
           let question = rawText.replace(/@\d+/g, '').trim() || 'Oi';
