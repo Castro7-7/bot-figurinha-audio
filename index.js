@@ -427,11 +427,11 @@ async function start() {
         if (!msg.message || msg.key.fromMe) continue;
         const jid = msg.key.remoteJid;
         const m = msg.message;
-        const text = (m.conversation || m.extendedTextMessage?.text || '').trim().toLowerCase();
-        const caption = (m.videoMessage?.caption || m.imageMessage?.caption || '').trim().toLowerCase();
+        const text = (m.conversation || m.extendedTextMessage?.text || '').trim().toLowerCase().replace(/[“”„«»‚‘’]/g, '"');
+        const caption = (m.videoMessage?.caption || m.imageMessage?.caption || '').trim().toLowerCase().replace(/[“”„«»‚‘’]/g, '"');
 
         const isGroup = jid.endsWith('@g.us');
-        const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”]/g, '"');
+        const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
         if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
           const sender = msg.key.participant || jid;
