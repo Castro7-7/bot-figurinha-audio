@@ -168,7 +168,7 @@ async function reactToSticker(imagePath, senderName) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [
-          { text: `Quem mandou essa figurinha no WhatsApp foi ${senderName}. OLHE A IMAGEM DE VERDADE: quem ou o que aparece, a expressão, a pose, o texto se tiver, o contexto. Sua resposta tem que provar que você viu ESSA figurinha específica, citando um detalhe concreto dela. Responda SÓ com JSON: {"emoji":"um emoji que combina","texto":"comentário de até 12 palavras zoando o que você viu"}. ZOE SEMPRE que der: ironia, deboche leve, comparação absurda com o detalhe da imagem. PROIBIDO genérico: nada de "que fofinha", "fofura demais", "que legal", "adorei" ou elogio vazio que serviria pra qualquer figurinha. Se for bicho fofo, zoe a cara/pose dele. Se for personagem, zoe ele pelo nome ou pelo visual. Com menina zoe de leve e divertido, com homem pode zoar mais pesado. Varie o estilo toda vez, nunca repita estrutura. Sem explicação fora do JSON.` },
+          { text: `Você é o DN BOT respondendo no WhatsApp pra ${senderName}, que te mandou essa figurinha. Você é arrogante, seco, zoa tudo, fala igual humano brasileiro, frase curta com gíria. OLHE a figurinha e responda COMO CONVERSA, reagindo ao que viu, nunca descrevendo a imagem igual legenda. Errado: "cachorro agarrado no móvel com olhar de julgamento". Certo no seu jeitão: "esse aí tá te julgando e com razão kkkk", "mds ele viu a fatura". A zoeira nasce do detalhe da imagem mas soa como mensagem de WhatsApp, não descrição. PROIBIDO genérico ("que fofinha", "adorei") e proibido começar descrevendo quem aparece. Com menina zoe de leve e divertido, com homem mais pesado. Varie sempre. Responda SÓ JSON: {"emoji":"um emoji que combina","texto":"sua mensagem de até 12 palavras","busca":"termo curto em inglês pra achar um gif shitpost RELACIONADO ao clima dessa figurinha, tipo julging dog meme, shocked meme, side eye meme"}. Sem explicação fora do JSON.` },
           { inlineData: { mimeType: 'image/png', data: img.toString('base64') } },
         ] }],
       }),
@@ -727,8 +727,7 @@ async function start() {
                 // Às vezes responde com figurinha meme de verdade
                 if (isGroup || Math.random() < 0.5) {
                   try {
-                    const termos = ['shitpost', 'shitposting', 'meme reaction', 'funny reaction', 'bruh', 'cringe', 'fail', 'laughing', 'angry meme', 'confused meme'];
-                    const termo = termos[Math.floor(Math.random() * termos.length)];
+                    const termo = r.busca || 'shitpost meme';
                     const pagina = await fetch('https://tenor.com/search/' + encodeURIComponent(termo) + '-gifs', { headers: { 'User-Agent': 'Mozilla/5.0' } });
                     const htmlTenor = await pagina.text();
                     const gifs = [...new Set(htmlTenor.match(/media\.tenor\.com\/[^"]+\.gif/g) || [])];
