@@ -185,6 +185,7 @@ let countsCol = null;
 let xpCol = null;
 let faturaCol = null;
 let legadoCol = null;
+let configCol = null;
 let timerTemporada = null;
 let temporadaRodando = false; // trava: virada nunca roda em paralelo consigo mesma
 const xpCooldown = new Map();
@@ -195,6 +196,8 @@ if (process.env.MONGODB_URI) {
     xpCol = client.db('bot-figurinha').collection('xp');
     faturaCol = client.db('bot-figurinha').collection('faturamento');
     legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
+    configCol = client.db('bot-figurinha').collection('config');
+    configCol.findOne({ _id: 'silenciados' }).then((d) => (d?.grupos || []).forEach((g) => gruposSilenciados.add(g))).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
     setXadrezPayout(async (sala) => {
       if (!xpCol || !sala.aposta) return;
@@ -427,6 +430,7 @@ async function start() {
 
         const isGroup = jid.endsWith('@g.us');
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”]/g, '"');
+        if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
           const sender = msg.key.participant || jid;
           detectarConforto(jid, msg, rawTextGlobal);
@@ -962,6 +966,7 @@ async function start() {
         }
         if ((text === '"silenciar' || text === '"dessilenciar') && isOwner(msg)) {
           if (text === '"silenciar') gruposSilenciados.add(jid); else gruposSilenciados.delete(jid);
+          if (configCol) configCol.updateOne({ _id: 'silenciados' }, { $set: { grupos: [...gruposSilenciados] } }, { upsert: true }).catch(() => {});
           await sock.sendMessage(jid, { text: text === '"silenciar' ? 'Bot silenciado neste grupo 🔇' : 'Bot de volta 🔊' }, { quoted: msg });
           continue;
         }
