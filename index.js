@@ -219,7 +219,7 @@ function isOwner(msg) {
   if (!owner) return false;
   // WhatsApp novo usa LID no participant; o número real vem no Alt
   const candidates = [msg.key.participantAlt, msg.key.remoteJidAlt, msg.key.participant, msg.key.remoteJid];
-  return candidates.some((c) => c && c.split(':')[0].split('@')[0].replace(/\D/g, '') === owner);
+  return candidates.some((c) => c && c.split(':')[0].split('@')[0].replace(/\D/g, '').slice(-8) === owner.slice(-8));
 }
 
 async function gainXp(sock, groupJid, msg) {
