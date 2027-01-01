@@ -426,7 +426,7 @@ async function start() {
         const caption = (m.videoMessage?.caption || m.imageMessage?.caption || '').trim().toLowerCase();
 
         const isGroup = jid.endsWith('@g.us');
-        const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim();
+        const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”]/g, '"');
         if (isGroup) {
           const sender = msg.key.participant || jid;
           detectarConforto(jid, msg, rawTextGlobal);
