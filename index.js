@@ -168,7 +168,7 @@ async function reactToSticker(imagePath, senderName) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [
-          { text: `Quem mandou essa figurinha no WhatsApp foi ${senderName}. Olhe a imagem e responda SÓ com um JSON: {"emoji":"um emoji que combina com a figurinha, tipo 😂 pra engraçada, 🤢 pra nojenta, ❤️ pra fofa, 😮 pra chocante","texto":"comentário curto e humano de até 5 palavras, ou vazio se não precisar"}. Com menina seja mais de boa, com homem mais zoando. Sem explicação fora do JSON.` },
+          { text: `Quem mandou essa figurinha no WhatsApp foi ${senderName}. OLHE A IMAGEM DE VERDADE: quem ou o que aparece, a expressão, a pose, o texto se tiver, o contexto. Sua resposta tem que provar que você viu ESSA figurinha específica, citando um detalhe concreto dela. Responda SÓ com JSON: {"emoji":"um emoji que combina","texto":"comentário de até 12 palavras zoando o que você viu"}. ZOE SEMPRE que der: ironia, deboche leve, comparação absurda com o detalhe da imagem. PROIBIDO genérico: nada de "que fofinha", "fofura demais", "que legal", "adorei" ou elogio vazio que serviria pra qualquer figurinha. Se for bicho fofo, zoe a cara/pose dele. Se for personagem, zoe ele pelo nome ou pelo visual. Com menina zoe de leve e divertido, com homem pode zoar mais pesado. Varie o estilo toda vez, nunca repita estrutura. Sem explicação fora do JSON.` },
           { inlineData: { mimeType: 'image/png', data: img.toString('base64') } },
         ] }],
       }),
