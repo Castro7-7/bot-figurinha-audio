@@ -203,7 +203,7 @@ export async function podioTemporada(top3, mesNome, mesAtualNome, fotos) {
     corpo += `<circle cx="${p.x}" cy="${p.yFoto}" r="${p.r}" fill="none" stroke="url(#anel${i})" stroke-width="9" filter="url(#glow)"/>`;
     if (i === 0) {
       // Coroa 3D: gradiente dourado, sombra, brilho e pedras
-      const cx = p.x, cy = p.yFoto - p.r - 8;
+      const cx = p.x, cy = p.yFoto - p.r + 6;
       corpo += `
       <ellipse cx="${cx}" cy="${cy + 14}" rx="86" ry="16" fill="#000000" opacity="0.35"/>
       <polygon points="${cx - 88},${cy} ${cx - 88},${cy - 88} ${cx - 34},${cy - 40} ${cx},${cy - 112} ${cx + 34},${cy - 40} ${cx + 88},${cy - 88} ${cx + 88},${cy}" fill="url(#ouro)" filter="url(#glow)"/>
@@ -224,7 +224,7 @@ export async function podioTemporada(top3, mesNome, mesAtualNome, fotos) {
     corpo += `
     <text x="${p.x}" y="${yNome}" font-size="37" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">${nome}</text>
     <text x="${p.x}" y="${yNome + 42}" font-size="29" font-family="sans-serif" font-weight="bold" fill="${p.cor}" text-anchor="middle">${d.xpMes || 0} XP no mês</text>
-    <text x="${p.x}" y="${yNome + 80}" font-size="25" font-family="sans-serif" fill="${pat.cor}" text-anchor="middle">${pat.nome} · Nível ${level}</text>`;
+    <text x="${p.x}" y="${yNome + 80}" font-size="25" font-family="sans-serif" fill="#e8e4ff" text-anchor="middle">${pat.nome} · Nível ${level}</text>`;
   });
   const svg = `<svg width="1000" height="1000" xmlns="http://www.w3.org/2000/svg">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b1250"/><stop offset="0.55" stop-color="#160a30"/><stop offset="1" stop-color="#0a0616"/></linearGradient>
@@ -243,10 +243,11 @@ export async function podioTemporada(top3, mesNome, mesAtualNome, fotos) {
   <rect width="1000" height="1000" fill="url(#bg)"/><rect width="1000" height="1000" fill="url(#tex)"/>${raios}<rect width="1000" height="1000" fill="url(#halo)"/>${confetes}
   <rect x="30" y="30" width="940" height="940" rx="28" fill="none" stroke="url(#ouro)" stroke-width="5"/>
   <text x="500" y="102" font-size="58" font-family="sans-serif" font-weight="bold" fill="url(#ouro)" text-anchor="middle" filter="url(#glow)">REI DE ${mesNome.toUpperCase()}</text>
-  <text x="500" y="144" font-size="28" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Pódio da temporada</text>
+  <text x="500" y="140" font-size="26" font-family="sans-serif" fill="#d5c5ff" text-anchor="middle">Pódio da temporada</text>
   ${corpo}
-  <text x="500" y="880" font-size="31" font-family="sans-serif" font-style="italic" font-weight="bold" fill="#ffffff" text-anchor="middle">Quem vai ser o grande desocupado desse mês de ${mesAtualNome}?</text>
-  <text x="500" y="928" font-size="22" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
+  <text x="500" y="868" font-size="30" font-family="sans-serif" font-style="italic" font-weight="bold" fill="#ffffff" text-anchor="middle">Quem vai ser o grande desocupado</text>
+  <text x="500" y="906" font-size="30" font-family="sans-serif" font-style="italic" font-weight="bold" fill="#ffffff" text-anchor="middle">desse mês de ${mesAtualNome}?</text>
+  <text x="500" y="950" font-size="20" font-family="sans-serif" fill="#9a9ab0" text-anchor="middle">DN Castro Lab ☣️</text>
   </svg>`;
   return sharp(Buffer.from(svg), { density: 110 }).png().toBuffer();
 }
