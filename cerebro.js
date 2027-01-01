@@ -51,15 +51,15 @@ function carregar(){fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
   montar((d.grupos||0)*3+(d.pessoas||0));nos(d.nos||[]);gruposNos(d.nomesGrupos||[]);memoriasNos(d.memorias||[]);
   if(d.pulso&&d.pulso!==ultimoPulsoVisto){ultimoPulsoVisto=d.pulso;pulso();}
 }).catch(()=>{});}
-carregar();let ultimoEvento=0;
+carregar();const hud=document.createElement('div');
+hud.style.cssText='position:fixed;top:14px;left:14px;color:#c4b5fd;font-family:monospace;font-size:12px;text-shadow:0 0 10px #a855f7;z-index:3';
+document.body.appendChild(hud);
+let ultimoEvento=0;
 setInterval(()=>{fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
   hud.textContent='● '+(d.estado||'AGUARDANDO')+' · '+d.pessoas+' usuários · '+d.grupos+' grupos · '+d.msgs+' msgs · uptime '+Math.floor((d.uptime||0)/60)+'min';
   (d.eventos||[]).filter(e=>e.em>ultimoEvento).forEach(e=>{ultimoEvento=e.em;
     pulso(e.tipo==='ia'?0xa855f7:e.tipo==='erro'?0xef4444:0x38bdf8);});
 }).catch(()=>{hud.textContent='● sem conexão';});},3000);
-const hud=document.createElement('div');
-hud.style.cssText='position:fixed;top:14px;left:14px;color:#c4b5fd;font-family:monospace;font-size:12px;text-shadow:0 0 10px #a855f7;z-index:3';
-document.body.appendChild(hud);
 let pausado=false,girarAuto=true;
 function botao(txt,left,fn){const b=document.createElement('button');b.textContent=txt;
   b.style.cssText='position:fixed;bottom:16px;left:'+left+'px;background:rgba(30,10,60,.7);color:#fff;border:1px solid #a855f7;border-radius:50%;width:48px;height:48px;font-size:18px;z-index:3';
