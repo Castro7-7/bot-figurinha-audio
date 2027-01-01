@@ -426,7 +426,7 @@ async function start() {
       try {
         if (!msg.message || msg.key.fromMe) continue;
         const jid = msg.key.remoteJid;
-        const m = msg.message;
+        const m = msg.message.ephemeralMessage?.message || msg.message.viewOnceMessage?.message || msg.message.viewOnceMessageV2?.message || msg.message;
         const text = (m.conversation || m.extendedTextMessage?.text || '').trim().toLowerCase().replace(/[“”„«»‚‘’]/g, '"');
         const caption = (m.videoMessage?.caption || m.imageMessage?.caption || '').trim().toLowerCase().replace(/[“”„«»‚‘’]/g, '"');
 
