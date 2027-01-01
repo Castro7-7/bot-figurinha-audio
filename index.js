@@ -740,7 +740,24 @@ async function start() {
                     await execFileP('ffmpeg', ['-y', '-i', gifPath, '-t', '6', '-vf', 'fps=12,scale=512:512:force_original_aspect_ratio=increase,crop=512:512', '-c:v', 'libwebp', '-quality', '70', '-loop', '0', respWebp]);
                     await fs.rm(gifPath, { force: true });
                     await addStickerMetadata(respWebp);
-                    await sock.sendMessage(jid, { sticker: { url: respWebp } }, { quoted: msg });
+                    let somResp = null;
+                    if (Math.random() < 0.35) {
+                      try {
+                        const buscaSom = await fetch('https://www.myinstants.com/en/search/?name=' + encodeURIComponent(r.busca || 'vine boom'), { headers: { 'User-Agent': 'Mozilla/5.0' } });
+                        const htmlSom = await buscaSom.text();
+                        const mp3s = [...new Set(htmlSom.match(/media\/sounds\/[^"']+\.mp3/g) || [])];
+                        if (mp3s.length) {
+                          const mp3Res2 = await fetch('https://www.myinstants.com/' + mp3s[Math.floor(Math.random() * Math.min(mp3s.length, 5))]);
+                          const mp3P = path.join(TMP, 'resp-som-' + Date.now() + '.mp3');
+                          await fs.writeFile(mp3P, Buffer.from(await mp3Res2.arrayBuffer()));
+                          somResp = path.join(TMP, 'resp-som-' + Date.now() + '.ogg');
+                          await execFileP('ffmpeg', ['-y', '-i', mp3P, '-t', '6', '-c:a', 'libopus', '-ac', '1', '-ar', '48000', '-b:a', '32k', somResp]);
+                          await fs.rm(mp3P, { force: true });
+                        }
+                      } catch { somResp = null; }
+                    }
+                    await sock.sendMessage(jid, somResp ? { sticker: { url: respWebp }, sound: { url: somResp } } : { sticker: { url: respWebp } }, { quoted: msg });
+                    if (somResp) await fs.rm(somResp, { force: true });
                     await fs.rm(respWebp, { force: true });
                   } catch { await sock.sendMessage(jid, { text: r.texto }, { quoted: msg }); }
                 } else {
