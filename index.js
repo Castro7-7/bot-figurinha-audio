@@ -603,10 +603,21 @@ async function start() {
         // "analisar + foto (legenda ou marcando): IA crítica e sincera
         const analisarAlvo = caption.startsWith('"analisar') ? msg
           : (text.startsWith('"analisar') && quotedMedia(msg)?.message?.imageMessage ? quotedMedia(msg) : null);
-        if (analisarAlvo) {
+        const analisarMencao = text.startsWith('"analisar') && !analisarAlvo
+          ? (m.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || null) : null;
+        if (analisarAlvo || analisarMencao) {
           await sock.sendMessage(jid, { react: { text: '🧐', key: msg.key } });
           try {
-            const imgPath = await saveMedia(analisarAlvo, sock, 'jpg');
+            let imgPath;
+            if (analisarMencao) {
+              const fotoUrl = await sock.profilePictureUrl(analisarMencao, 'image').catch(() => null);
+              if (!fotoUrl) { await sock.sendMessage(jid, { text: 'Essa pessoa esconde a foto de perfil, covarde 😂' }, { quoted: msg }); continue; }
+              const fr = await fetch(fotoUrl);
+              imgPath = path.join(TMP, 'perfil-' + Date.now() + '.jpg');
+              await fs.writeFile(imgPath, Buffer.from(await fr.arrayBuffer()));
+            } else {
+              imgPath = await saveMedia(analisarAlvo, sock, 'jpg');
+            }
             const pergunta = (caption || rawTextGlobal).replace(/^"analisar\s*/i, '').trim();
             const img = await fs.readFile(imgPath);
             let res;
