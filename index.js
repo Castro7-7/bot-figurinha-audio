@@ -70,6 +70,10 @@ const gruposSilenciados = new Set();
 const msgsProcessadas = new Set();
 let sockRef = null;
 let ultimoPulso = 0;
+const eventosCerebro = [];
+let estadoIA = 'AGUARDANDO';
+let msgsProcessadasTotal = 0;
+function eventoCerebro(tipo){ eventosCerebro.push({tipo, em: Date.now()}); if(eventosCerebro.length>40) eventosCerebro.shift(); }
 const ultimoComando = new Map();
 const eventosOff = new Set();
 const interacoesOff = new Set();
@@ -221,7 +225,7 @@ if (process.env.MONGODB_URI) {
       }
       const memorias = [...chatHistory.values()].flat().filter((h) => h.role === 'model')
         .map((h) => (h.parts?.[0]?.text || '').slice(0, 60)).filter(Boolean).slice(-10);
-      return { grupos: grupos.length, pessoas, nos, nomesGrupos, memorias, pulso: ultimoPulso };
+      return { grupos: grupos.length, pessoas, nos, nomesGrupos, memorias, pulso: ultimoPulso, eventos: eventosCerebro, estado: estadoIA, msgs: msgsProcessadasTotal, uptime: Math.floor(process.uptime()) };
     });
     configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
@@ -460,7 +464,7 @@ async function start() {
         const isGroup = jid.endsWith('@g.us');
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
         if (rawTextGlobal.startsWith('"')) ultimoComando.set(jid, Date.now());
-        ultimoPulso = Date.now();
+        ultimoPulso = Date.now(); msgsProcessadasTotal++; estadoIA = rawTextGlobal.startsWith('"') ? 'ANALISANDO' : 'RECEBENDO'; eventoCerebro(rawTextGlobal.startsWith('"') ? 'ia' : 'mensagem');
         if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
           const sender = msg.key.participant || jid;

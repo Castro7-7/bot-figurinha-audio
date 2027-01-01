@@ -51,11 +51,26 @@ function carregar(){fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
   montar((d.grupos||0)*3+(d.pessoas||0));nos(d.nos||[]);gruposNos(d.nomesGrupos||[]);memoriasNos(d.memorias||[]);
   if(d.pulso&&d.pulso!==ultimoPulsoVisto){ultimoPulsoVisto=d.pulso;pulso();}
 }).catch(()=>{});}
-carregar();setInterval(()=>{fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
-  if(d.pulso&&d.pulso!==ultimoPulsoVisto){ultimoPulsoVisto=d.pulso;pulso();}}).catch(()=>{});},4000);
-function pulso(){
+carregar();let ultimoEvento=0;
+setInterval(()=>{fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
+  hud.textContent='● '+(d.estado||'AGUARDANDO')+' · '+d.pessoas+' usuários · '+d.grupos+' grupos · '+d.msgs+' msgs · uptime '+Math.floor((d.uptime||0)/60)+'min';
+  (d.eventos||[]).filter(e=>e.em>ultimoEvento).forEach(e=>{ultimoEvento=e.em;
+    pulso(e.tipo==='ia'?0xa855f7:e.tipo==='erro'?0xef4444:0x38bdf8);});
+}).catch(()=>{hud.textContent='● sem conexão';});},3000);
+const hud=document.createElement('div');
+hud.style.cssText='position:fixed;top:14px;left:14px;color:#c4b5fd;font-family:monospace;font-size:12px;text-shadow:0 0 10px #a855f7;z-index:3';
+document.body.appendChild(hud);
+let pausado=false,girarAuto=true;
+function botao(txt,left,fn){const b=document.createElement('button');b.textContent=txt;
+  b.style.cssText='position:fixed;bottom:16px;left:'+left+'px;background:rgba(30,10,60,.7);color:#fff;border:1px solid #a855f7;border-radius:50%;width:48px;height:48px;font-size:18px;z-index:3';
+  b.onclick=fn;document.body.appendChild(b);return b;}
+botao('⏸',124,()=>{pausado=!pausado;});
+botao('🔄',188,()=>{girarAuto=!girarAuto;});
+botao('🎯',252,()=>{alvoY=0;alvoX=0.15;cam.position.z=10.5;});
+addEventListener('wheel',e=>{cam.position.z=Math.max(5.5,Math.min(16,cam.position.z+e.deltaY*0.01));});
+function pulso(corPulso){
   const m=new THREE.Mesh(new THREE.SphereGeometry(0.14,16,16),
-    new THREE.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending}));
+    new THREE.MeshBasicMaterial({color:corPulso||0x67e8f9,transparent:true,opacity:0.95,blending:THREE.AdditiveBlending}));
   const ang=Math.random()*Math.PI*2;m.position.set(Math.cos(ang)*4,Math.sin(ang)*2,Math.sin(ang)*4);
   grupo.add(m);pulsos.push(m);tocarSinapse();
 }
@@ -181,7 +196,7 @@ function desenhaEeg(){
   ectx.stroke();fase+=dormindo?0.06:0.14+atividade*0.25;
 }
 let t=0;function anim(){requestAnimationFrame(anim);t+=0.016;desenhaEeg();
-  if(!arrastando){alvoY+=velY;velY+=(0.004-velY)*0.01;}
+  if(!arrastando&&!pausado&&girarAuto){alvoY+=velY;velY+=(0.004-velY)*0.01;}
   grupo.rotation.y+=(alvoY-grupo.rotation.y)*0.12;
   grupo.rotation.x+=(alvoX-grupo.rotation.x)*0.12;
   const pulso=1+Math.sin(t*2.2)*0.03;grupo.scale.set(pulso,pulso,pulso);
