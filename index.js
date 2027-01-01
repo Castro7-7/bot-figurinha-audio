@@ -212,17 +212,17 @@ if (process.env.MONGODB_URI) {
       const grupos = await xpCol.distinct('groupJid').catch(() => []);
       const pessoas = await xpCol.countDocuments().catch(() => 0);
       const top = await xpCol.find({}).sort({ xp: -1 }).limit(24).toArray().catch(() => []);
-      const nos = [];
-      for (const d of top.filter((x) => x.name)) {
-        const foto = sockRef ? await sockRef.profilePictureUrl(d.userJid, 'image').catch(() => null) : null;
-        nos.push({ nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0, foto, rei: !!d.tituloTemporada, grupo: d.groupJid });
-      }
-      const nomesGrupos = [];
-      for (const g of grupos.slice(0, 12)) {
-        const meta = sockRef ? await sockRef.groupMetadata(g).catch(() => null) : null;
-        const foto = sockRef ? await sockRef.profilePictureUrl(g, 'image').catch(() => null) : null;
-        nomesGrupos.push({ id: g, nome: meta?.subject || 'Grupo', membros: meta?.participants?.length || 0, foto });
-      }
+      const nos = await Promise.all(top.filter((x) => x.name).map(async (d) => ({
+        nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0, rei: !!d.tituloTemporada, grupo: d.groupJid,
+        foto: sockRef ? await sockRef.profilePictureUrl(d.userJid, 'image').catch(() => null) : null,
+      })));
+      const nomesGrupos = await Promise.all(grupos.slice(0, 12).map(async (g) => {
+        const [meta, foto] = sockRef ? await Promise.all([
+          sockRef.groupMetadata(g).catch(() => null),
+          sockRef.profilePictureUrl(g, 'image').catch(() => null),
+        ]) : [null, null];
+        return { id: g, nome: meta?.subject || 'Grupo', membros: meta?.participants?.length || 0, foto };
+      }));
       const memorias = [...chatHistory.values()].flat().filter((h) => h.role === 'model')
         .map((h) => (h.parts?.[0]?.text || '').slice(0, 60)).filter(Boolean).slice(-10);
       return { grupos: grupos.length, pessoas, nos, nomesGrupos, memorias, pulso: ultimoPulso, eventos: eventosCerebro, estado: estadoIA, msgs: msgsProcessadasTotal, uptime: Math.floor(process.uptime()) };
