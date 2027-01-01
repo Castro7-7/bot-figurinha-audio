@@ -219,7 +219,12 @@ export async function handleUtilidades(sock, msg, jid, textoBruto, helpers) {
       const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=pt-BR&q=${encodeURIComponent(texto.slice(0, 200))}`;
       const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
       const buf = Buffer.from(await r.arrayBuffer());
-      await sock.sendMessage(jid, { audio: buf, mimetype: 'audio/mpeg', ptt: true }, { quoted: msg });
+      const mp3Tmp = path.join(TMP, 'falar-' + Date.now() + '.mp3');
+      const oggTmp = mp3Tmp.replace(/\.mp3$/, '.ogg');
+      await fs.writeFile(mp3Tmp, buf);
+      await run('ffmpeg', ['-y', '-i', mp3Tmp, '-vn', '-ac', '1', '-ar', '48000', '-c:a', 'libopus', '-b:a', '32k', oggTmp]);
+      await sock.sendMessage(jid, { audio: { url: oggTmp }, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
+      await fs.rm(mp3Tmp, { force: true }); await fs.rm(oggTmp, { force: true });
       return true;
     }
     if (lower.startsWith('"fazernick')) {
