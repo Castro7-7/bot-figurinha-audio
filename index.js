@@ -961,11 +961,6 @@ async function start() {
 
         if (text === '"sair' && isOwner(msg) && isGroup) {
           await sock.sendMessage(jid, { text: 'Vlw Castro por me libertar desse lixo de grupo ☣️ Cansei dessa merda, vocês são um bando de inútil. Vão se foder todo mundo, foda-se 🖕' });
-          const meta = await sock.groupMetadata(jid).catch(() => null);
-          const todos = (meta?.participants || []).map((p) => p.id);
-          if (todos.length) {
-            await sock.sendMessage(jid, { text: todos.map((id) => '@' + id.split('@')[0]).join(' ') + '\n\nVAI SE FODER ESPECIAL PRA CADA UM DE VOCÊS, OTÁRIOS 🖕☣️', mentions: todos });
-          }
           await new Promise((r) => setTimeout(r, 800));
           await sock.groupLeave(jid).catch(() => {});
           continue;
