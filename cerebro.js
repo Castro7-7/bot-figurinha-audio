@@ -45,7 +45,26 @@ function montar(intensidade){
   grupo.add(linhasMesh);
 }
 montar(30);
-fetch('/cerebro/dados').then(r=>r.json()).then(d=>montar((d.grupos||0)*3+(d.pessoas||0))).catch(()=>{});
+fetch('/cerebro/dados').then(r=>r.json()).then(d=>{montar((d.grupos||0)*3+(d.pessoas||0));nos(d.nos||[]);}).catch(()=>{});
+function nos(lista){
+  lista.forEach((p,i)=>{
+    const cv=document.createElement('canvas');cv.width=256;cv.height=96;
+    const cx=cv.getContext('2d');
+    cx.fillStyle='rgba(20,8,45,0.72)';cx.strokeStyle='rgba(168,85,247,0.9)';cx.lineWidth=3;
+    cx.beginPath();cx.roundRect(4,14,248,68,18);cx.fill();cx.stroke();
+    cx.fillStyle='#fff';cx.font='bold 30px sans-serif';cx.textAlign='center';
+    cx.fillText(String(p.nome).slice(0,16),128,48);
+    cx.fillStyle='#c4b5fd';cx.font='22px sans-serif';
+    cx.fillText(p.xp+' XP · '+p.moedas+' moedas',128,74);
+    const tex=new THREE.CanvasTexture(cv);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+    const ang=(i/lista.length)*Math.PI*2, raio=3.6+(i%3)*0.55;
+    sp.position.set(Math.cos(ang)*raio,Math.sin(i*2.4)*1.5,Math.sin(ang)*raio);
+    sp.scale.set(1.7,0.64,1);grupo.add(sp);
+    const lg2=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.2,0),sp.position.clone()]);
+    grupo.add(new THREE.Line(lg2,new THREE.LineBasicMaterial({color:0x7c3aed,transparent:true,opacity:0.35,blending:THREE.AdditiveBlending})));
+  });
+}
 // tronco
 const NT=500,posT=new Float32Array(NT*3);
 for(let i=0;i<NT;i++){const a=Math.random()*Math.PI*2,r=Math.random()*0.3;

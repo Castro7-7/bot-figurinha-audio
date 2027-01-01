@@ -205,7 +205,9 @@ if (process.env.MONGODB_URI) {
     setCerebroDados(async () => {
       const grupos = await xpCol.distinct('groupJid').catch(() => []);
       const pessoas = await xpCol.countDocuments().catch(() => 0);
-      return { grupos: grupos.length, pessoas };
+      const top = await xpCol.find({}).sort({ xp: -1 }).limit(24).toArray().catch(() => []);
+      const nos = top.filter((d) => d.name).map((d) => ({ nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0 }));
+      return { grupos: grupos.length, pessoas, nos };
     });
     configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
