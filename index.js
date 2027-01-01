@@ -67,6 +67,7 @@ const chatHistory = new Map();
 const enquetes = new Map();
 const gruposSilenciados = new Set();
 const msgsProcessadas = new Set();
+const ultimoComando = new Map();
 const eventosOff = new Set();
 const interacoesOff = new Set();
 const configAluguel = { preco: 25, dias: 30 };
@@ -436,6 +437,7 @@ async function start() {
 
         const isGroup = jid.endsWith('@g.us');
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
+        if (rawTextGlobal.startsWith('"')) ultimoComando.set(jid, Date.now());
         if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
           const sender = msg.key.participant || jid;
@@ -1517,7 +1519,7 @@ async function start() {
         if (!isGroup) {
           const chaves = Object.keys(m).filter((k) => !['protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage', 'messageContextInfo'].includes(k));
           const rawAtual = (m.conversation || m.extendedTextMessage?.text || '').trim();
-          if (chaves.length && !rawAtual && !caption.startsWith('"')) {
+          if (chaves.length && !rawAtual && !caption.startsWith('"') && Date.now() - (ultimoComando.get(jid) || 0) > 15000) {
             const resposta = await askAI(`[sistema interno: a pessoa te mandou uma mensagem do tipo ${chaves.join(', ')} na conversa privada. Reaja do seu jeitão arrogante e egocêntrico, curto, máximo 2 frases, com coerência com o tipo de mensagem. Nunca repita resposta anterior.]`, jid).catch(() => null);
             const textoFinal = resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
               ? resposta
