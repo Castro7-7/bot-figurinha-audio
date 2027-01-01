@@ -69,6 +69,7 @@ const enquetes = new Map();
 const gruposSilenciados = new Set();
 const msgsProcessadas = new Set();
 let sockRef = null;
+let ultimoPulso = 0;
 const ultimoComando = new Map();
 const eventosOff = new Set();
 const interacoesOff = new Set();
@@ -210,9 +211,17 @@ if (process.env.MONGODB_URI) {
       const nos = [];
       for (const d of top.filter((x) => x.name)) {
         const foto = sockRef ? await sockRef.profilePictureUrl(d.userJid, 'image').catch(() => null) : null;
-        nos.push({ nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0, foto });
+        nos.push({ nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0, foto, rei: !!d.tituloTemporada, grupo: d.groupJid });
       }
-      return { grupos: grupos.length, pessoas, nos };
+      const nomesGrupos = [];
+      for (const g of grupos.slice(0, 12)) {
+        const meta = sockRef ? await sockRef.groupMetadata(g).catch(() => null) : null;
+        const foto = sockRef ? await sockRef.profilePictureUrl(g, 'image').catch(() => null) : null;
+        nomesGrupos.push({ id: g, nome: meta?.subject || 'Grupo', membros: meta?.participants?.length || 0, foto });
+      }
+      const memorias = [...chatHistory.values()].flat().filter((h) => h.role === 'model')
+        .map((h) => (h.parts?.[0]?.text || '').slice(0, 60)).filter(Boolean).slice(-10);
+      return { grupos: grupos.length, pessoas, nos, nomesGrupos, memorias, pulso: ultimoPulso };
     });
     configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
@@ -451,6 +460,7 @@ async function start() {
         const isGroup = jid.endsWith('@g.us');
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
         if (rawTextGlobal.startsWith('"')) ultimoComando.set(jid, Date.now());
+        ultimoPulso = Date.now();
         if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
           const sender = msg.key.participant || jid;
