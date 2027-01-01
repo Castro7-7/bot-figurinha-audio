@@ -119,7 +119,7 @@ async function askAI(question, jid, extra = '') {
       }),
     },
   );
-  if (res.ok || res.status !== 503) break;
+  if (res.ok || ![429, 500, 503].includes(res.status)) break;
   await new Promise((r) => setTimeout(r, 2000));
   }
   const data = await res.json();
@@ -172,7 +172,7 @@ async function reactToSticker(imagePath, senderName) {
       }),
     },
   );
-  if (res.ok || res.status !== 503) break;
+  if (res.ok || ![429, 500, 503].includes(res.status)) break;
   await new Promise((r) => setTimeout(r, 2000));
   }
   const data = await res.json();
@@ -571,7 +571,7 @@ async function start() {
                   { inlineData: { mimeType: 'image/jpeg', data: img.toString('base64') } },
                 ] }] }),
               });
-              if (res.ok || res.status !== 503) break;
+              if (res.ok || ![429, 500, 503].includes(res.status)) break;
               await new Promise((r) => setTimeout(r, 2000));
             }
             const data = await res.json();
@@ -606,7 +606,7 @@ async function start() {
                   { inlineData: { mimeType: 'image/jpeg', data: img.toString('base64') } },
                 ] }] }),
               });
-              if (res.ok || res.status !== 503) break;
+              if (res.ok || ![429, 500, 503].includes(res.status)) break;
               await new Promise((r) => setTimeout(r, 2000));
             }
             const data = await res.json();
