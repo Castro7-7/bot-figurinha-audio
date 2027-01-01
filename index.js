@@ -143,7 +143,10 @@ function enqueueSticker(sock, jid, msg, job) {
     sock.sendMessage(jid, { text: `⏳ Tá na fila, posição ${position}. Já sai.` }, { quoted: msg }).catch(() => {});
   }
   stickerQueue = stickerQueue.then(async () => {
-    try { await job(); } catch (e) { console.error('Erro na fila:', e.message); }
+    try { await job(); } catch (e) {
+      console.error('Erro na fila:', e.message);
+      await sock.sendMessage(jid, { text: 'Deu erro convertendo aqui. Tenta de novo, se persistir manda o vídeo direto.' }, { quoted: msg }).catch(() => {});
+    }
     queueSize--;
   });
   return stickerQueue;
