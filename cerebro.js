@@ -9,7 +9,7 @@ canvas{display:block;position:fixed;inset:0;z-index:0}</style></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const cena=new THREE.Scene();const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);cam.position.set(0,0.3,10.5);
-const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(ren.domElement);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setClearColor(0x050208,1);ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(ren.domElement);
 const grupo=new THREE.Group();cena.add(grupo);
 function pontoCerebro(){
   const lado=Math.random()<0.5?-1:1;let x,y,z,tent=0;
@@ -176,7 +176,7 @@ addEventListener('pointermove',e=>{if(!arrastando)return;
   const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;
   alvoY+=dx*0.008;alvoX=Math.max(-1.1,Math.min(1.1,alvoX+dy*0.006));velY=dx*0.0006;});
 const eeg=document.createElement('canvas');eeg.width=900;eeg.height=90;
-eeg.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:min(92vw,900px);height:64px;opacity:.85;z-index:2;pointer-events:none';
+eeg.style.cssText='position:fixed;bottom:76px;left:50%;transform:translateX(-50%);width:min(92vw,900px);height:64px;opacity:.85;z-index:2;pointer-events:none';
 document.body.appendChild(eeg);const ectx=eeg.getContext('2d');let fase=0,atividade=0.3;
 const pensamento=document.createElement('div');
 pensamento.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);color:#c4b5fd;font-family:monospace;font-size:14px;text-shadow:0 0 12px #a855f7;z-index:2;text-align:center;max-width:92vw';
