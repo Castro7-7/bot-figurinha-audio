@@ -5,7 +5,7 @@ const pagina = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DN BOT ☣️</title>
 <style>body{margin:0;background:radial-gradient(circle at 50% 45%,#160536,#030108 72%);overflow:hidden;touch-action:none}
-canvas{display:block}</style></head><body>
+canvas{display:block;position:fixed;inset:0;z-index:0}</style></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const cena=new THREE.Scene();const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);cam.position.set(0,0.3,10.5);
@@ -52,7 +52,7 @@ function carregar(){fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
   if(d.pulso&&d.pulso!==ultimoPulsoVisto){ultimoPulsoVisto=d.pulso;pulso();}
 }).catch(()=>{});}
 carregar();const hud=document.createElement('div');
-hud.style.cssText='position:fixed;top:14px;left:14px;color:#c4b5fd;font-family:monospace;font-size:12px;text-shadow:0 0 10px #a855f7;z-index:3';
+hud.style.cssText='position:fixed;top:14px;left:14px;color:#c4b5fd;font-family:monospace;font-size:12px;text-shadow:0 0 10px #a855f7;z-index:10;pointer-events:none';
 document.body.appendChild(hud);
 let ultimoEvento=0;
 setInterval(()=>{fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
