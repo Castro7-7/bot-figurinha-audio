@@ -66,6 +66,8 @@ function quotedMedia(msg) {
 const chatHistory = new Map();
 const enquetes = new Map();
 const gruposSilenciados = new Set();
+const eventosOff = new Set();
+const interacoesOff = new Set();
 const configAluguel = { preco: 25, dias: 30 };
 let logsGeradas = 0;
 const logOriginal = console.log;
@@ -197,7 +199,7 @@ if (process.env.MONGODB_URI) {
     faturaCol = client.db('bot-figurinha').collection('faturamento');
     legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
     configCol = client.db('bot-figurinha').collection('config');
-    configCol.findOne({ _id: 'silenciados' }).then((d) => (d?.grupos || []).forEach((g) => gruposSilenciados.add(g))).catch(() => {});
+    configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
     setXadrezPayout(async (sala) => {
       if (!xpCol || !sala.aposta) return;
@@ -338,7 +340,7 @@ async function start() {
       console.log('Escaneie o QR code com o WhatsApp do número do bot:');
       qrcode.generate(qr, { small: true });
     }
-    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol, gruposSilenciados);
+    if (connection === 'open') { console.log('Bot conectado.'); iniciaTimerCaixa(sock, () => xpCol, { has: (g) => gruposSilenciados.has(g) || eventosOff.has(g) });
       if (timerTemporada) clearInterval(timerTemporada);
       timerTemporada = setInterval(async () => {
         if (!xpCol) return;
@@ -707,7 +709,7 @@ async function start() {
           const botNumsFig = [sock.user?.id, sock.user?.lid].filter(Boolean).map((x) => x.split(':')[0].split('@')[0]);
           const citouBot = (ctxFig?.participant && botNumsFig.includes(ctxFig.participant.split(':')[0].split('@')[0]))
             || (ctxFig?.mentionedJid || []).some((j) => botNumsFig.includes(j.split(':')[0].split('@')[0]));
-          if (isGroup && !citouBot && Math.random() > 1 / 17) continue;
+          if (isGroup && !citouBot && (interacoesOff.has(jid) || Math.random() > 1 / 17)) continue;
           try {
             const dlMsg = m.stickerMessage ? msg : { key: msg.key, message: { stickerMessage: stickerInner } };
             const webp = await saveMedia(dlMsg, sock, 'webp');
@@ -962,6 +964,15 @@ async function start() {
           const banir = text.startsWith('"banjogo');
           await xpCol.updateOne({ groupJid: jid, userJid: alvo }, { $set: { banJogo: banir } }, { upsert: true });
           await sock.sendMessage(jid, { text: banir ? `@${alvo.split('@')[0]} banido do jogo 🚫` : `@${alvo.split('@')[0]} desbanido do jogo ✅`, mentions: [alvo] }, { quoted: msg });
+          continue;
+        }
+        if ((text.startsWith('"eventos') || text.startsWith('"interacoes') || text.startsWith('"interações')) && isOwner(msg) && isGroup) {
+          const ehEventos = text.startsWith('"eventos');
+          const set = ehEventos ? eventosOff : interacoesOff;
+          const ligar = /\bon\b|ligar|ativar/.test(text);
+          if (ligar) set.delete(jid); else set.add(jid);
+          if (configCol) configCol.updateOne({ _id: 'silenciados' }, { $set: { grupos: [...gruposSilenciados], eventosOff: [...eventosOff], interacoesOff: [...interacoesOff] } }, { upsert: true }).catch(() => {});
+          await sock.sendMessage(jid, { text: ehEventos ? (ligar ? 'Eventos ligados neste grupo 🎁' : 'Eventos desligados neste grupo. Nada de caixa surpresa nem mensagem sozinha.') : (ligar ? 'Interações ligadas neste grupo 🔊' : 'Interações desligadas neste grupo. Só respondo comando e marcação.') }, { quoted: msg });
           continue;
         }
         if ((text === '"silenciar' || text === '"dessilenciar') && isOwner(msg)) {
@@ -1461,7 +1472,7 @@ async function start() {
 
         // Vídeo + prefixo = figurinha de áudio de até 20 segundos
         // Interação autônoma em grupo, com chance pequena pra não encher o saco
-        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('"') && !gruposSilenciados.has(jid)) {
+        if (isGroup && rawTextGlobal && !rawTextGlobal.startsWith('"') && !gruposSilenciados.has(jid) && !interacoesOff.has(jid)) {
           const greet = rawTextGlobal.toLowerCase().match(/\b(bom dia|boa tarde|boa noite|oi|olá|ola|eai|e aí)\b/);
           const lastGreet = greetCooldown.get(jid) || 0;
           const dado = 1 + Math.floor(Math.random() * 20);
