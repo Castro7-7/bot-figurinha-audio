@@ -8,7 +8,7 @@ const pagina = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 canvas{display:block}</style></head><body>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const cena=new THREE.Scene();const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);cam.position.set(0,0.3,8.4);
+const cena=new THREE.Scene();const cam=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);cam.position.set(0,0.3,10.5);
 const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(ren.domElement);
 const grupo=new THREE.Group();cena.add(grupo);
 function pontoCerebro(){
@@ -70,15 +70,15 @@ function cartao(titulo,sub,foto,dourado){
   cx.fillStyle='#c4b5fd';cx.font='21px sans-serif';cx.fillText(sub,150,74);
   const tex=new THREE.CanvasTexture(cv);
   if(foto){const im=new Image();im.crossOrigin='anonymous';
-    im.onload=()=>{cx.save();cx.beginPath();cx.arc(42,48,28,0,7);cx.clip();
-      cx.drawImage(im,14,20,56,56);cx.restore();tex.needsUpdate=true;};im.src=foto;}
+    im.onload=()=>{cx.save();cx.beginPath();cx.arc(36,48,20,0,7);cx.clip();
+      cx.drawImage(im,16,28,40,40);cx.restore();tex.needsUpdate=true;};im.src=foto;}
   return tex;
 }
 function gruposNos(lista){
   lista.forEach((g,i)=>{
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:cartao(g.nome,g.membros+' membros',g.foto,false),transparent:true,depthWrite:false}));
     const ang=(i/Math.max(lista.length,1))*Math.PI*2;
-    sp.position.set(Math.cos(ang)*5.4,Math.cos(i*1.7)*2.1,Math.sin(ang)*5.4);
+    sp.position.set(Math.cos(ang)*7.2,Math.cos(i*1.7)*2.8,Math.sin(ang)*7.2);
     sp.scale.set(2.1,0.79,1);sp.userData={titulo:g.nome,sub:g.membros+' membros'};grupo.add(sp);clicaveis.push(sp);
     const lg2=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.2,0),sp.position.clone()]);
     grupo.add(new THREE.Line(lg2,new THREE.LineBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.3,blending:THREE.AdditiveBlending})));
@@ -93,7 +93,7 @@ function memoriasNos(lista){
     cx.fillText(String(m).slice(0,30),160,48);
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));
     const ang=(i/Math.max(lista.length,1))*Math.PI*2+0.4;
-    sp.position.set(Math.cos(ang)*4.6,Math.sin(i*2.1)*2.4,Math.sin(ang)*4.6);
+    sp.position.set(Math.cos(ang)*6.2,Math.sin(i*2.1)*3.2,Math.sin(ang)*6.2);
     sp.scale.set(2.2,0.55,1);grupo.add(sp);
   });
 }
@@ -131,14 +131,14 @@ function nos(lista){
     cx.fillStyle='#fff';cx.font='bold 30px sans-serif';cx.textAlign='center';
     cx.fillText(String(p.nome).slice(0,16),150,48);
     if(p.foto){const im=new Image();im.crossOrigin='anonymous';
-      im.onload=()=>{cx.save();cx.beginPath();cx.arc(42,48,28,0,7);cx.clip();
-        cx.drawImage(im,14,20,56,56);cx.restore();tex.needsUpdate=true;};
+      im.onload=()=>{cx.save();cx.beginPath();cx.arc(36,48,20,0,7);cx.clip();
+        cx.drawImage(im,16,28,40,40);cx.restore();tex.needsUpdate=true;};
       im.src=p.foto;}
     cx.fillStyle='#c4b5fd';cx.font='22px sans-serif';
     cx.fillText(p.xp+' XP · '+p.moedas+' moedas',150,74);
     const tex=new THREE.CanvasTexture(cv);
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
-    const ang=(i/lista.length)*Math.PI*2, raio=3.6+(i%3)*0.55;
+    const ang=(i/lista.length)*Math.PI*2, raio=4.6+(i%4)*0.9;
     sp.position.set(Math.cos(ang)*raio,Math.sin(i*2.4)*1.5,Math.sin(ang)*raio);
     const esc=1.25+Math.min(1.1,(p.xp||0)/2500);sp.scale.set(1.7*esc,0.64*esc,1);sp.userData={titulo:(p.rei?'👑 ':'')+p.nome,sub:p.xp+' XP · '+p.moedas+' moedas'};grupo.add(sp);clicaveis.push(sp);
     const lg2=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.2,0),sp.position.clone()]);
