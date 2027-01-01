@@ -25,9 +25,10 @@ function montar(intensidade){
   if(pontos){grupo.remove(pontos);grupo.remove(linhasMesh);}
   const N=4200+Math.min(3800,intensidade*40);
   const pos=new Float32Array(N*3),cor=new Float32Array(N*3);
-  const paleta=[[0.72,0.36,1],[0.25,0.85,1],[1,0.42,0.8],[0.62,0.45,1]];
-  for(let i=0;i<N;i++){pos.set(pontoCerebro(),i*3);
-    const c=paleta[Math.floor(Math.random()*paleta.length)],b=0.75+Math.random()*0.45;
+  for(let i=0;i<N;i++){const p=pontoCerebro();pos.set(p,i*3);
+    // regioes: frontal roxo, temporal ciano, occipital rosa, parietal azul
+    const c=p[2]>0.7?[0.72,0.36,1]:p[2]<-0.9?[1,0.42,0.8]:p[1]<0?[0.25,0.85,1]:[0.4,0.55,1];
+    const b=0.75+Math.random()*0.45;
     cor.set([c[0]*b,c[1]*b,c[2]*b],i*3);}
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -159,7 +160,27 @@ addEventListener('pointercancel',()=>{arrastando=false});
 addEventListener('pointermove',e=>{if(!arrastando)return;
   const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;
   alvoY+=dx*0.008;alvoX=Math.max(-1.1,Math.min(1.1,alvoX+dy*0.006));velY=dx*0.0006;});
-let t=0;function anim(){requestAnimationFrame(anim);t+=0.016;
+const eeg=document.createElement('canvas');eeg.width=900;eeg.height=90;
+eeg.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:min(92vw,900px);height:64px;opacity:.85;z-index:2;pointer-events:none';
+document.body.appendChild(eeg);const ectx=eeg.getContext('2d');let fase=0,atividade=0.3;
+const pensamento=document.createElement('div');
+pensamento.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);color:#c4b5fd;font-family:monospace;font-size:14px;text-shadow:0 0 12px #a855f7;z-index:2;text-align:center;max-width:92vw';
+document.body.appendChild(pensamento);
+setInterval(()=>{fetch('/cerebro/dados').then(r=>r.json()).then(d=>{
+  atividade=Math.min(1,0.25+((Date.now()-(d.pulso||0))<20000?0.65:0));
+  const mem=(d.memorias||[]).slice(-1)[0];
+  pensamento.textContent=mem?'💭 '+mem:'';
+}).catch(()=>{});},5000);
+function desenhaEeg(){
+  const hora=new Date().getHours(),dormindo=hora>=2&&hora<6;
+  ectx.clearRect(0,0,900,90);ectx.strokeStyle=dormindo?'#38bdf8':'#a855f7';ectx.lineWidth=2;ectx.beginPath();
+  for(let x=0;x<900;x++){const f=dormindo?0.012:0.02+atividade*0.05;
+    const amp=dormindo?26:10+atividade*26;
+    const y=45+Math.sin(x*f+fase)*amp*Math.sin(x*0.004+fase*0.3)+(Math.random()-0.5)*atividade*7;
+    x===0?ectx.moveTo(x,y):ectx.lineTo(x,y);}
+  ectx.stroke();fase+=dormindo?0.06:0.14+atividade*0.25;
+}
+let t=0;function anim(){requestAnimationFrame(anim);t+=0.016;desenhaEeg();
   if(!arrastando){alvoY+=velY;velY+=(0.004-velY)*0.01;}
   grupo.rotation.y+=(alvoY-grupo.rotation.y)*0.12;
   grupo.rotation.x+=(alvoX-grupo.rotation.x)*0.12;
