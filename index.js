@@ -457,7 +457,7 @@ async function start() {
 
         const isGroup = jid.endsWith('@g.us');
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
-        if (rawTextGlobal.startsWith('"')) ultimoComando.set(jid, Date.now());
+        ultimoComando.set(jid, Date.now());
         registrar(rawTextGlobal.startsWith('"') ? 'comando' : 'recebida', jid);
         if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
@@ -1556,9 +1556,9 @@ async function start() {
 
         // Privado: qualquer coisa que mandarem tem resposta, sem exceção
         if (!isGroup) {
-          const chaves = Object.keys(m).filter((k) => !['protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'groupInviteMessage', 'deviceSentMessage', 'botInvokeMessage', 'placeholderMessage'].includes(k));
+          const chaves = Object.keys(m).filter((k) => !['protocolMessage', 'reactionMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'deviceSentMessage', 'botInvokeMessage', 'placeholderMessage'].includes(k));
           const rawAtual = (m.conversation || m.extendedTextMessage?.text || '').trim();
-          if (chaves.length && !rawAtual && !caption.startsWith('"') && Date.now() - (ultimoComando.get(jid) || 0) > 15000) {
+          if (chaves.length && !rawAtual && !caption.startsWith('"') && Date.now() - (ultimoComando.get(jid) || 0) > 3000) {
             const resposta = await askAI(`[sistema interno: a pessoa te mandou uma mensagem do tipo ${chaves.join(', ')} na conversa privada. Reaja do seu jeitão arrogante e egocêntrico, curto, máximo 2 frases, com coerência com o tipo de mensagem. Nunca repita resposta anterior.]`, jid).catch(() => null);
             const textoFinal = resposta && !resposta.startsWith('ERRO') && resposta !== 'SEM_CHAVE'
               ? resposta
