@@ -123,7 +123,7 @@ export async function handleJogo(sock, jid, msg, text, rawText, isGroup, xpCol) 
   if (text === '"loja') {
     const d = await doc();
     const img = await vitrineLoja(d?.moedas || 0);
-    const enviada = await sock.sendMessage(jid, { image: img, caption: 'Compre com "comprar 1, 2, 3 ou 4. Título: "comprar 1 Seu Título' }, { quoted: msg });
+    const enviada = await sock.sendMessage(jid, { image: img, caption: '🛒 *COMO COMPRAR*\nManda o número do item: "comprar 2\n👑 Título personalizado (item 1): "comprar 1 SEU TITULO\nEXEMPLO: "comprar 1 Rei da Resenha\n🪙 Sem moedas? Fala no grupo que ganha.' }, { quoted: msg });
     const chave = `${jid}:${userJid}`;
     const anterior = vitrines.get(chave);
     if (anterior) await sock.sendMessage(jid, { delete: anterior }).catch(() => {});

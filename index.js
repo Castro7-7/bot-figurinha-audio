@@ -1522,7 +1522,7 @@ async function start() {
           if (quotedBotText) question = `(mensagem marcada: "${quotedBotText}") ${question}`;
           const conforto = isGroup && emConforto(jid, msg);
           const extraConforto = conforto ? ' MODO CONFORTO ATIVADO pra essa pessoa: ela está num dia difícil. Seja EXTREMAMENTE gentil, carinhoso e acolhedor com ela, zero arrogância, zero grosseria, zero zoeira com ela, mesmo se ela xingar ou provocar (responda com calma e carinho). Conforte de verdade, pergunte se ela precisa de algo, sugira descanso, água, algo quentinho, sem ser invasivo e sem mencionar que você detectou ou guardou qualquer coisa. Continue respondendo a pergunta dela certo primeiro, mas com todo o carinho do mundo.' : '';
-          const answer = await askAI(isOwner(msg) ? `[Daniel\'s, seu dono] ${question}` : `[${msg.pushName || 'alguém'}] ${question}`, jid, extraConforto).catch(() => null);
+          const answer = await askAI((isOwner(msg) ? `[Daniel\'s, seu dono] ` : `[${msg.pushName || 'alguém'}] `) + `[${isGroup ? 'vocês estão NUM GRUPO, comandos de grupo funcionam aqui' : 'vocês estão NO PRIVADO'}] ${question}`, jid, extraConforto).catch(() => null);
           const fallback = answer === 'SEM_CHAVE'
             ? 'Minha IA ainda não está configurada. Fala com o dono do bot. ☣️'
             : `Minha IA deu erro (${answer || 'sem resposta'}). Avisa o dono do bot. ☣️`;
