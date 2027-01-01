@@ -22,7 +22,7 @@ import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './adm
 import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
 import { handleXadrezHttp, setXadrezPayout } from './xadrez.js';
-import { handleCerebroHttp, setCerebroDados } from './cerebro.js';
+import { handleCerebroHttp, setCerebroDados, registrar, instalarSensor } from './cerebro.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
@@ -69,11 +69,6 @@ const enquetes = new Map();
 const gruposSilenciados = new Set();
 const msgsProcessadas = new Set();
 let sockRef = null;
-let ultimoPulso = 0;
-const eventosCerebro = [];
-let estadoIA = 'AGUARDANDO';
-let msgsProcessadasTotal = 0;
-function eventoCerebro(tipo){ eventosCerebro.push({tipo, em: Date.now()}); if(eventosCerebro.length>40) eventosCerebro.shift(); }
 const ultimoComando = new Map();
 const eventosOff = new Set();
 const interacoesOff = new Set();
@@ -139,7 +134,7 @@ async function askAI(question, jid, extra = '') {
   if (answer) {
     history.push({ role: 'user', parts: [{ text: question }] });
     history.push({ role: 'model', parts: [{ text: answer }] });
-    chatHistory.set(jid, history.slice(-20));
+    chatHistory.set(jid, history.slice(-20)); registrar('memoria', jid);
   }
   return answer;
 }
@@ -209,9 +204,9 @@ if (process.env.MONGODB_URI) {
     legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
     configCol = client.db('bot-figurinha').collection('config');
     setCerebroDados(async () => {
-      const grupos = await xpCol.distinct('groupJid').catch(() => []);
-      const pessoas = await xpCol.countDocuments().catch(() => 0);
-      const top = await xpCol.find({}).sort({ xp: -1 }).limit(24).toArray().catch(() => []);
+      const grupos = await xpCol.distinct('groupJid');
+      const pessoas = await xpCol.countDocuments();
+      const top = await xpCol.find({}).sort({ xp: -1 }).limit(24).toArray();
       const nos = await Promise.all(top.filter((x) => x.name).map(async (d) => ({
         nome: d.name, xp: d.xp || 0, moedas: d.moedas || 0, rei: !!d.tituloTemporada, grupo: d.groupJid,
         foto: sockRef ? await sockRef.profilePictureUrl(d.userJid, 'image').catch(() => null) : null,
@@ -223,9 +218,7 @@ if (process.env.MONGODB_URI) {
         ]) : [null, null];
         return { id: g, nome: meta?.subject || 'Grupo', membros: meta?.participants?.length || 0, foto };
       }));
-      const memorias = [...chatHistory.values()].flat().filter((h) => h.role === 'model')
-        .map((h) => (h.parts?.[0]?.text || '').slice(0, 60)).filter(Boolean).slice(-10);
-      return { grupos: grupos.length, pessoas, nos, nomesGrupos, memorias, pulso: ultimoPulso, eventos: eventosCerebro, estado: estadoIA, msgs: msgsProcessadasTotal, uptime: Math.floor(process.uptime()) };
+      return { grupos: grupos.length, pessoas, nos, nomesGrupos };
     });
     configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
@@ -341,6 +334,7 @@ async function start() {
     browser: ['Ubuntu', 'Chrome', '20.0.04'],
     markOnlineOnConnect: false,
   });
+  instalarSensor(sock);
 
   // Conexão por código de pareamento (sem QR): rode com PAIRING_PHONE=5542999999999
   // (DDI + DDD + número, só dígitos). O código de 8 dígitos sai no terminal e a pessoa
@@ -464,7 +458,7 @@ async function start() {
         const isGroup = jid.endsWith('@g.us');
         const rawTextGlobal = (m.conversation || m.extendedTextMessage?.text || '').trim().replace(/[“”„«»‚‘’]/g, '"');
         if (rawTextGlobal.startsWith('"')) ultimoComando.set(jid, Date.now());
-        ultimoPulso = Date.now(); msgsProcessadasTotal++; estadoIA = rawTextGlobal.startsWith('"') ? 'ANALISANDO' : 'RECEBENDO'; eventoCerebro(rawTextGlobal.startsWith('"') ? 'ia' : 'mensagem');
+        registrar(rawTextGlobal.startsWith('"') ? 'comando' : 'recebida', jid);
         if (isGroup && gruposSilenciados.has(jid) && !(isOwner(msg) && rawTextGlobal.toLowerCase() === '"dessilenciar')) continue;
         if (isGroup) {
           const sender = msg.key.participant || jid;
@@ -620,7 +614,7 @@ async function start() {
               const h = chatHistory.get(jid) || [];
               h.push({ role: 'user', parts: [{ text: `[${msg.pushName || 'Pessoa'}] [mandou uma foto${caption ? ` com legenda "${caption}"` : ''}]` }] });
               h.push({ role: 'model', parts: [{ text: txt }] });
-              chatHistory.set(jid, h.slice(-20));
+              chatHistory.set(jid, h.slice(-20)); registrar('memoria', jid);
             }
             await fs.rm(imgPath, { force: true });
           } catch (e) { console.error('foto DM:', e.message); }
