@@ -951,6 +951,7 @@ async function start() {
               '🚫 *"banjogo* @pessoa · ✅ *"desbanjogo* @pessoa\n' +
               '🔇 *"silenciar* · 🔊 *"dessilenciar* — bot para de interagir no grupo\n' +
               '🗑️ *"del* marcando mensagem do bot — apaga ela\n' +
+              '🚪 *"sair* — bot sai do grupo xingando todo mundo\n' +
               '💵 *"fatura* — aluguel do bot: preço, dias e grupos\n' +
               '📊 *"legado* — histórico legado (só valores declarados, separado do atual)\n\n' +
               '_Só você abre isso, Daniel\'s._',
@@ -958,6 +959,12 @@ async function start() {
           continue;
         }
 
+        if (text === '"sair' && isOwner(msg) && isGroup) {
+          await sock.sendMessage(jid, { text: 'Cansei dessa merda. Vocês são um bando de inútil, vão se foder todo mundo, foda-se. DN BOT saindo, não me chamem de volta, otários ☣️🖕' });
+          await new Promise((r) => setTimeout(r, 800));
+          await sock.groupLeave(jid).catch(() => {});
+          continue;
+        }
         if (text === '"status global' && isOwner(msg)) {
           const inicio = new Date('2020-07-09T21:49:00-03:00').getTime();
           let seg = Math.floor((Date.now() - inicio) / 1000);
