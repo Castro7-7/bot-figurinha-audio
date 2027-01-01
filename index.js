@@ -511,7 +511,7 @@ async function start() {
         }
 
         // Responde qualquer tipo de mensagem na DM, do jeitão arrogante
-        if (!isGroup && !caption.startsWith('"')) {
+        if (!isGroup && !caption.startsWith('"') && !rawTextGlobal.startsWith('"')) {
           const tipos = {
             audioMessage: 'um áudio', documentMessage: 'um documento', pollCreationMessage: 'uma enquete',
             pollCreationMessageV3: 'uma enquete', contactMessage: 'um contato', contactsArrayMessage: 'contatos',
