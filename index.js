@@ -22,6 +22,7 @@ import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './adm
 import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
 import { handleXadrezHttp, setXadrezPayout } from './xadrez.js';
+import { handleCerebroHttp } from './cerebro.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
@@ -1566,6 +1567,10 @@ async function start() {
           continue;
         }
 
+        if (text === '"memoria' || text === '"memória' || text === '"cerebro' || text === '"cérebro') {
+          await sock.sendMessage(jid, { text: '🧠 *Meu cérebro, ao vivo:*\nhttps://bot-figurinha-audio.onrender.com/cerebro\n\nÉ lá que ficam minhas memórias, sinapses e o ego. ☣️' }, { quoted: msg });
+          continue;
+        }
         if (text === '"dado') {
           const n = 1 + Math.floor(Math.random() * 6);
           await sock.sendMessage(jid, { text: `🎲 Caiu *${n}*!` });
@@ -1789,5 +1794,5 @@ async function start() {
 }
 
 const port = process.env.PORT || 3000;
-http.createServer((req, res) => { if (req.url === '/ping') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; } if (handleXadrezHttp(req, res)) return; res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); }).listen(port);
+http.createServer((req, res) => { if (req.url === '/ping') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; } if (handleXadrezHttp(req, res)) return; if (handleCerebroHttp(req, res)) return; res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); }).listen(port);
 start();
