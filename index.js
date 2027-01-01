@@ -22,7 +22,7 @@ import { handleAdministracao, moderacao, boasVindas, iniciaAgendas } from './adm
 import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
 import { handleXadrezHttp, setXadrezPayout } from './xadrez.js';
-import { handleCerebroHttp } from './cerebro.js';
+import { handleCerebroHttp, setCerebroDados } from './cerebro.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
@@ -202,6 +202,11 @@ if (process.env.MONGODB_URI) {
     faturaCol = client.db('bot-figurinha').collection('faturamento');
     legadoCol = client.db('bot-figurinha').collection('faturamento_legado');
     configCol = client.db('bot-figurinha').collection('config');
+    setCerebroDados(async () => {
+      const grupos = await xpCol.distinct('groupJid').catch(() => []);
+      const pessoas = await xpCol.countDocuments().catch(() => 0);
+      return { grupos: grupos.length, pessoas };
+    });
     configCol.findOne({ _id: 'silenciados' }).then((d) => { (d?.grupos || []).forEach((g) => gruposSilenciados.add(g)); (d?.eventosOff || []).forEach((g) => eventosOff.add(g)); (d?.interacoesOff || []).forEach((g) => interacoesOff.add(g)); }).catch(() => {});
     seedLegado(legadoCol).catch((e) => console.error('Legado seed:', e.message));
     setXadrezPayout(async (sala) => {
