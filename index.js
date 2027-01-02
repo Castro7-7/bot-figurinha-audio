@@ -454,7 +454,25 @@ async function start() {
                     { $unset: { mesRefAnt: '', xpMesAnt: '' } },
                   ).catch(() => {});
                 } catch (e) {
-                  console.error('Temporada, grupo falhou, tenta no próximo minuto:', e.message);
+                  // 'forbidden'/403: o bot não consegue postar nesse grupo (saiu,
+                  // foi removido ou perdeu permissão). Sem limpar, o timer tenta
+                  // de novo a cada minuto pra sempre, regenerando a imagem do
+                  // pódio e comendo CPU do Render grátis. Limpa a temporada
+                  // desse grupo e segue; nos outros grupos nada muda.
+                  const codigo = e?.output?.statusCode || e?.statusCode;
+                  if (codigo === 403 || /forbidden|not-authorized/i.test(e.message || '')) {
+                    console.error('Temporada, grupo sem permissão, limpando e não tenta mais:', grupo);
+                    await xpCol.updateMany(
+                      { groupJid: grupo, mesRef: { $ne: mesAgora } },
+                      { $set: { xpMes: 0, mesRef: mesAgora } },
+                    ).catch(() => {});
+                    await xpCol.updateMany(
+                      { groupJid: grupo, mesRefAnt: { $exists: true } },
+                      { $unset: { mesRefAnt: '', xpMesAnt: '' } },
+                    ).catch(() => {});
+                  } else {
+                    console.error('Temporada, grupo falhou, tenta no próximo minuto:', e.message);
+                  }
                 }
               }
             }
