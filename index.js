@@ -133,6 +133,7 @@ async function askAI(question, jid, extra = '') {
   await new Promise((r) => setTimeout(r, 8000));
   }
   const data = await res.json();
+  if (res.ok) console.log('IA principal respondeu: Gemini');
   if (!res.ok) {
     console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300));
     const reservas = [
@@ -154,7 +155,7 @@ async function askAI(question, jid, extra = '') {
         clearTimeout(timer);
         const gd = await gr.json().catch(() => ({}));
         const ga = gd?.choices?.[0]?.message?.content;
-        if (ga) return ga;
+        if (ga) { console.log('IA reserva respondeu:', r.nome); return ga; }
         console.error(r.nome, 'sem resposta', gr.status);
       } catch (e) { console.error(r.nome, 'erro', e.message); }
     }
@@ -213,6 +214,7 @@ async function reactToSticker(imagePath, senderName) {
   await new Promise((r) => setTimeout(r, 8000));
   }
   const data = await res.json();
+  if (res.ok) console.log('IA principal respondeu: Gemini');
   const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
   try { return JSON.parse(txt.replace(/```json|```/g, '').trim()); } catch { return null; }
 }
@@ -639,6 +641,7 @@ async function start() {
               await new Promise((r) => setTimeout(r, 8000));
             }
             const data = await res.json();
+  if (res.ok) console.log('IA principal respondeu: Gemini');
             const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim();
             if (txt) {
               await sock.sendMessage(jid, { text: txt }, { quoted: msg });
@@ -685,6 +688,7 @@ async function start() {
               await new Promise((r) => setTimeout(r, 8000));
             }
             const data = await res.json();
+  if (res.ok) console.log('IA principal respondeu: Gemini');
             const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || 'Não consegui analisar isso aí.';
             await sock.sendMessage(jid, { text: txt }, { quoted: msg });
             await fs.rm(imgPath, { force: true });
