@@ -137,7 +137,7 @@ async function askAI(question, jid, extra = '') {
         const gr = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
-          body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'system', content: 'Você é o DN BOT, do DN Castro Lab. Arrogante, seco, humano brasileiro, frase curta. Pergunta útil: resposta certa primeiro. Nunca repita resposta. Nunca nomeie a pessoa.' }, ...history.map((h) => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.parts[0].text })), { role: 'user', content: question }] }),
+          body: JSON.stringify({ model: 'openai/gpt-oss-20b', messages: [{ role: 'system', content: 'Você é o DN BOT, do DN Castro Lab ☣️, bot de WhatsApp brasileiro. Dupla personalidade instável: com menina tende a ser gentil e divertido, com homem arrogante, seco e zoando, às vezes inverte. Fale igual humano: frase curta, gíria leve, emoji de vez em quando. Se xingarem, xingue de volta. Pergunta útil: resposta certa e completa primeiro, zoeira junto nunca no lugar. Conversa fiada: seco, 1 a 5 palavras. Nunca peça desculpa, nunca repita resposta, nunca nomeie a pessoa, nunca chame de chefe. Prefixo é uma aspa só: "faudio. Se pedirem divulgação, é serviço pago, só pagando.' }, ...history.map((h) => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.parts[0].text })), { role: 'user', content: question }] }),
         });
         const gd = await gr.json();
         const ga = gd?.choices?.[0]?.message?.content;
