@@ -16,7 +16,7 @@ export async function criarPix(valor, descricao) {
   const r = await fetch('https://api.syncpayments.com.br/api/partner/v1/cash-in', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + t },
-    body: JSON.stringify({ amount: valor, description: descricao, client: { name: 'Cliente DN BOT', document: '00000000000' } }),
+    body: JSON.stringify({ amount: valor, description: descricao, client: { name: 'Cliente DN BOT', email: 'cliente@dncastrolab.com', document: '52998224725' } }),
   });
   const d = await r.json().catch(() => ({}));
   if (!d.pix_code && !d.identifier) throw new Error('SyncPay pix falhou: ' + r.status + ' ' + JSON.stringify(d).slice(0, 200));
