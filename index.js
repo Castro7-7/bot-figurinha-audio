@@ -117,7 +117,7 @@ async function askAI(question, jid, extra = '') {
   if (!key) return 'SEM_CHAVE';
   const sistemaBot = PROMPT_BOT;
   let res;
-  for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
   res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
     {
@@ -130,14 +130,14 @@ async function askAI(question, jid, extra = '') {
     },
   );
   if (res.ok || ![429, 500, 503].includes(res.status)) break;
-  await new Promise((r) => setTimeout(r, 8000));
+  await new Promise((r) => setTimeout(r, 1000));
   }
   const data = await res.json();
   if (res.ok) console.log('IA principal respondeu: Gemini');
   if (!res.ok) {
     console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300));
     const reservas = [
-      { nome: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', chave: process.env.OPENROUTER_API_KEY, modelo: 'meta-llama/llama-3.3-70b-instruct:free' },
+      { nome: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', chave: process.env.OPENROUTER_API_KEY, modelo: 'openrouter/free' },
       { nome: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', chave: process.env.CEREBRAS_API_KEY, modelo: 'llama-3.3-70b' },
       { nome: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', chave: process.env.MISTRAL_API_KEY, modelo: 'mistral-small-latest' },
       { nome: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', chave: process.env.GROQ_API_KEY, modelo: 'openai/gpt-oss-20b' },
@@ -196,7 +196,7 @@ async function reactToSticker(imagePath, senderName) {
   const img = await fs.readFile(imagePath);
   const sistemaBot = PROMPT_BOT;
   let res;
-  for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']) {
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-3.6-flash']) {
   res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
     {
@@ -211,7 +211,7 @@ async function reactToSticker(imagePath, senderName) {
     },
   );
   if (res.ok || ![429, 500, 503].includes(res.status)) break;
-  await new Promise((r) => setTimeout(r, 8000));
+  await new Promise((r) => setTimeout(r, 1000));
   }
   const data = await res.json();
   if (res.ok) console.log('IA principal respondeu: Gemini');
@@ -638,7 +638,7 @@ async function start() {
                 ] }] }),
               });
               if (res.ok || ![429, 500, 503].includes(res.status)) break;
-              await new Promise((r) => setTimeout(r, 8000));
+              await new Promise((r) => setTimeout(r, 1000));
             }
             const data = await res.json();
   if (res.ok) console.log('IA principal respondeu: Gemini');
@@ -685,7 +685,7 @@ async function start() {
                 ] }] }),
               });
               if (res.ok || ![429, 500, 503].includes(res.status)) break;
-              await new Promise((r) => setTimeout(r, 8000));
+              await new Promise((r) => setTimeout(r, 1000));
             }
             const data = await res.json();
   if (res.ok) console.log('IA principal respondeu: Gemini');
