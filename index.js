@@ -1470,10 +1470,10 @@ async function start() {
           await sock.sendMessage(jid, { text:
             '📢 *DIVULGAÇÃO DN BOT* ☣️\n\n' +
             'Seu grupo parado enquanto os outros lotam? Eu jogo seu link em centenas de grupos de uma vez. Você só paga, eu faço o resto.\n\n' +
-            '🔥 *200 grupos — R$ 10* (5 centavos por grupo)\n' +
-            '🔥 *300 grupos — R$ 15* (5 centavos por grupo)\n' +
-            '⭐ *400 grupos — R$ 19* (menos de 5 centavos, o queridinho)\n' +
-            '👑 *1000 grupos — R$ 30* (3 centavos por grupo, o mais barato de todos)\n\n' +
+            '🔥 *200 grupos — R$ 10*\n👉 "comprardiv 200 seu link e texto\n' +
+            '🔥 *300 grupos — R$ 15*\n👉 "comprardiv 300 seu link e texto\n' +
+            '⭐ *400 grupos — R$ 19* (o queridinho)\n👉 "comprardiv 400 seu link e texto\n' +
+            '👑 *1000 grupos — R$ 30* (o mais barato por grupo)\n👉 "comprardiv 1000 seu link e texto\n\n' +
             'Quanto maior o pacote, menos você paga por grupo. O de 1000 sai quase metade do preço por grupo do básico.\n\n' +
             '✅ Pagamento no Pix, confirmação na hora\n' +
             '✅ Divulgação disparada logo após o pagamento\n' +
