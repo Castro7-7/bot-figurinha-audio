@@ -115,7 +115,7 @@ export async function videoToSoundSticker(inputPath, stickerPath, audioPath, max
       '-y', '-i', inputPath,
       '-t', String(Math.min(seconds, maxSeconds)),
       '-vf', `fps=${fps},scale=${sizePx}:${sizePx}:force_original_aspect_ratio=increase,crop=${sizePx}:${sizePx}`,
-      '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an',
+      '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an',
       stickerPath,
     ]);
     const { size } = await fs.stat(stickerPath);
@@ -143,7 +143,7 @@ export async function mediaToSticker(inputPath, outPath, isVideo, criador = '') 
     if (isVideo) args.push('-t', '6');
     args.push(
       '-vf', `scale=${sizePx}:${sizePx}:force_original_aspect_ratio=increase,crop=${sizePx}:${sizePx},fps=${fps}`,
-      '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an',
+      '-frames:v', '1', '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(quality), '-loop', '0', '-an',
       outPath,
     );
     await run('ffmpeg', args);
