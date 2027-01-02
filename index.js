@@ -113,7 +113,8 @@ const PROMPT_BOT = 'Você é o DN BOT, assistente do DN Castro Lab ☣️ num bo
 
 async function askAI(question, jid, extra = '') {
   const history = chatHistory.get(jid) || [];
-  const key = process.env.GEMINI_API_KEY;
+  const chaves = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3, process.env.GEMINI_API_KEY_4].filter(Boolean);
+  const key = chaves[Math.floor(Math.random() * chaves.length)];
   if (!key) return 'SEM_CHAVE';
   const sistemaBot = PROMPT_BOT;
   let res;
@@ -191,7 +192,8 @@ function enqueueSticker(sock, jid, msg, job) {
 
 // IA olha a figurinha e escolhe a reação
 async function reactToSticker(imagePath, senderName) {
-  const key = process.env.GEMINI_API_KEY;
+  const chaves = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3, process.env.GEMINI_API_KEY_4].filter(Boolean);
+  const key = chaves[Math.floor(Math.random() * chaves.length)];
   if (!key) return null;
   const img = await fs.readFile(imagePath);
   const sistemaBot = PROMPT_BOT;
@@ -550,7 +552,8 @@ async function start() {
             try {
               const audioPath = await saveMedia(msg, sock, 'ogg');
               const audioBuf = await fs.readFile(audioPath);
-              const key = process.env.GEMINI_API_KEY;
+              const chaves = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3, process.env.GEMINI_API_KEY_4].filter(Boolean);
+  const key = chaves[Math.floor(Math.random() * chaves.length)];
               let resposta = null;
               if (key && audioBuf.length < 15 * 1024 * 1024) {
                 const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`, {
@@ -734,7 +737,8 @@ async function start() {
             const webp = await saveMedia({ key: q.key, message: { stickerMessage: qSticker } }, sock, 'webp');
             const png = webp.replace(/\.webp$/, '.png');
             await sharp(webp, { animated: false }).png().toFile(png);
-            const key = process.env.GEMINI_API_KEY;
+            const chaves = [process.env.GEMINI_API_KEY, process.env.GEMINI_API_KEY_2, process.env.GEMINI_API_KEY_3, process.env.GEMINI_API_KEY_4].filter(Boolean);
+  const key = chaves[Math.floor(Math.random() * chaves.length)];
             let termo = null;
             if (key) {
               const img = await fs.readFile(png);
