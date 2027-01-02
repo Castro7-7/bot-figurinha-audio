@@ -13,6 +13,7 @@ export const STICKER_AUTHOR = 'Feito por DN Castro Lab ☣️\n\n5542999479163';
 // Grava nome do pacote e autor nos metadados da figurinha WebP, no formato que
 // o WhatsApp lê pra mostrar a descrição ao clicar na figurinha.
 export async function addStickerMetadata(webpPath, packName = STICKER_PACK_NAME, author = STICKER_AUTHOR) {
+  return webpPath; // metadados quebrando figurinha, desativado
   const copia = webpPath + '.bak';
   await fs.copyFile(webpPath, copia).catch(() => {});
   try {
