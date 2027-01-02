@@ -127,7 +127,7 @@ async function askAI(question, jid, extra = '') {
     },
   );
   if (res.ok || ![429, 500, 503].includes(res.status)) break;
-  await new Promise((r) => setTimeout(r, 2000));
+  await new Promise((r) => setTimeout(r, 8000));
   }
   const data = await res.json();
   if (!res.ok) { console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300)); return `ERRO_${res.status}`; }
@@ -180,7 +180,7 @@ async function reactToSticker(imagePath, senderName) {
     },
   );
   if (res.ok || ![429, 500, 503].includes(res.status)) break;
-  await new Promise((r) => setTimeout(r, 2000));
+  await new Promise((r) => setTimeout(r, 8000));
   }
   const data = await res.json();
   const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
@@ -606,7 +606,7 @@ async function start() {
                 ] }] }),
               });
               if (res.ok || ![429, 500, 503].includes(res.status)) break;
-              await new Promise((r) => setTimeout(r, 2000));
+              await new Promise((r) => setTimeout(r, 8000));
             }
             const data = await res.json();
             const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim();
@@ -652,7 +652,7 @@ async function start() {
                 ] }] }),
               });
               if (res.ok || ![429, 500, 503].includes(res.status)) break;
-              await new Promise((r) => setTimeout(r, 2000));
+              await new Promise((r) => setTimeout(r, 8000));
             }
             const data = await res.json();
             const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || 'Não consegui analisar isso aí.';
