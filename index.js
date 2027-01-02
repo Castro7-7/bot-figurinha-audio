@@ -23,6 +23,7 @@ import { handleLegado, seedLegado } from './legado.js';
 import http from 'node:http';
 import { handleXadrezHttp, setXadrezPayout } from './xadrez.js';
 import { handleCerebroHttp, setCerebroDados, registrar, instalarSensor } from './cerebro.js';
+import { criarPix, PACOTES } from './divulgacao.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileP = promisify(execFile);
@@ -1480,6 +1481,18 @@ async function start() {
             'Pra contratar: manda aqui no privado o pacote que quer, seu link e o texto da divulgação. Eu gero o Pix e, pagou, disparou. Simples assim.\n\n' +
             '_DN Castro Lab ☣️ — quem divulga, lota._',
           }, { quoted: msg });
+          continue;
+        }
+        const compraDiv = text.match(/^"comprardiv\s+(200|300|400|1000)\s+(.+)$/s);
+        if (compraDiv) {
+          const grupos = Number(compraDiv[1]), valor = PACOTES[grupos];
+          try {
+            const pix = await criarPix(valor, 'Divulgação ' + grupos + ' grupos - DN BOT');
+            await sock.sendMessage(jid, { text: '🔥 *Pedido fechado: ' + grupos + ' grupos por R$ ' + valor + '*\n\nPaga no Pix copia e cola abaixo e me manda o comprovante aqui. Confirmou, eu disparo sua divulgação.\n\n' + (pix.pix_code || 'Código gerado, confere no app do banco.') }, { quoted: msg });
+          } catch (e) {
+            console.error('SyncPay:', e.message);
+            await sock.sendMessage(jid, { text: 'Deu erro gerando o Pix aqui. Chama o dono que ele resolve.' }, { quoted: msg });
+          }
           continue;
         }
         if (text === '"menuadm') {
