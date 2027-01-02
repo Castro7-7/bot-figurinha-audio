@@ -141,6 +141,7 @@ export async function mediaToSticker(inputPath, outPath, isVideo, criador = '') 
     : [[512, 1, 80], [512, 1, 50], [384, 1, 40]];
   if (!isVideo) {
     await sharp(inputPath).resize(512, 512, { fit: 'cover' }).webp({ quality: 80 }).toFile(outPath);
+    await addStickerMetadata(outPath, STICKER_PACK_NAME, criador ? `Feito por ${criador}\n\n5542999479163` : STICKER_AUTHOR);
     return outPath;
   }
   for (const [sizePx, fps, quality] of attempts) {
