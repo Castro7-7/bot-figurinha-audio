@@ -1376,7 +1376,7 @@ async function start() {
             '💀 *"wasted* · ⛓️ *"preso* · 🪦 *"rip* · 🤠 *"procurado*\n' +
             '🎞️ *"desfoque* · *"pixel* · *"inverter* · *"cinza*\n' +
             '📷 *"sepia* · *"espelho* · *"triste* · *"brilho* · *"contraste*\n\n' +
-            '📢📢📢 *DIVULGAÇÃO* 📢📢📢\n🔥 *"divulgacao* — seu grupo pra milhares, a partir de R$ 10 🔥\n\n' +
+            '📢 *DIVULGAÇÕES*\n🔥 *"divulgacoes* — divulgue qualquer coisa pra milhares, a partir de R$ 10\n\n' +
             '👥 *GRUPO*\n' +
             '👤 *"perfil* — seu banner com nível e patente\n' +
             '🏆 *"rank* — top 10 que mais mandam mensagem\n' +
@@ -1466,10 +1466,10 @@ async function start() {
           continue;
         }
 
-        if (text === '"divulgacao' || text === '"divulgação') {
+        if (text === '"divulgacao' || text === '"divulgação' || text === '"divulgacoes' || text === '"divulgações') {
           await sock.sendMessage(jid, { text:
             '📢 *DIVULGAÇÃO DN BOT* ☣️\n\n' +
-            'Seu grupo parado enquanto os outros lotam? Eu jogo seu link em centenas de grupos de uma vez. Você só paga, eu faço o resto.\n\n' +
+            'Grupo, canal, loja, produto, serviço, perfil, qualquer coisa mesmo: eu jogo seu link em centenas de grupos de uma vez. Você só paga, eu faço o resto.\n\n' +
             '🔥 *200 grupos — R$ 10* (só 5 centavos por grupo!)\n👉 "comprardiv 200 seu link e texto\n' +
             '🔥 *300 grupos — R$ 15* (5 centavos por grupo)\n👉 "comprardiv 300 seu link e texto\n' +
             '⭐ *400 grupos — R$ 19* (menos de 5 centavos por grupo, o queridinho)\n👉 "comprardiv 400 seu link e texto\n' +
@@ -1479,7 +1479,7 @@ async function start() {
             '✅ Divulgação disparada logo após o pagamento\n' +
             '✅ Seu texto e seu link, do seu jeito\n\n' +
             'Pra contratar: manda aqui no privado o pacote que quer, seu link e o texto da divulgação. Eu gero o Pix e, pagou, disparou. Simples assim.\n\n' +
-            '_DN Castro Lab ☣️ — quem divulga, lota._',
+            'Exemplo:\n"comprardiv 200 https://chat.whatsapp.com/seulink 🔥 Entra no meu grupo, resenha todo dia, sem spam e só gente boa!\n\n_DN Castro Lab ☣️ — quem divulga, aparece._',
           }, { quoted: msg });
           continue;
         }
