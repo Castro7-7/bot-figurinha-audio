@@ -602,7 +602,7 @@ async function start() {
               } else if (m.eventMessage) {
                 detalhe = `Evento: ${m.eventMessage.name || ''}.`;
               } else if (m.documentMessage) {
-                detalhe = `Arquivo: ${m.documentMessage.fileName || 'documento'} (${m.documentMessage.mimetype || ''}).`;
+                detalhe = /comprovante/i.test(m.documentMessage.fileName || '') ? 'É um COMPROVANTE DE PAGAMENTO Pix de divulgação. Agradeça no seu jeitão arrogante, diga que o pagamento vai ser conferido e a divulgação disparada assim que confirmar. Nunca deboche do comprovante.' : `Arquivo: ${m.documentMessage.fileName || 'documento'} (${m.documentMessage.mimetype || ''}).`;
               }
             } catch {}
             const oQue = ehPix && !tipoChave ? 'uma chave Pix' : tipos[tipoChave];
