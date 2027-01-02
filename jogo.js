@@ -52,9 +52,9 @@ export function iniciaTimerCaixa(sock, xpColRef, silenciados) {
     for (const groupJid of grupos) {
       if (caixas.has(groupJid) || silenciados?.has(groupJid)) continue;
       // mínimo de 2 horas entre caixas no mesmo grupo
-      if (Date.now() - (ultimaCaixa.get(groupJid) || 0) < 2 * 3600000) continue;
+      if (Date.now() - (ultimaCaixa.get(groupJid) || 0) < 6 * 3600000) continue;
       // barra enche sozinha com o tempo: +6 a cada 10 minutos
-      const barra = Math.min(100, (barraCaixa.get(groupJid) || 0) + 6);
+      const barra = Math.min(100, (barraCaixa.get(groupJid) || 0) + 1);
       barraCaixa.set(groupJid, barra);
       // chance de soltar = barra% a cada checagem de 10 min
       if (Math.random() * 100 < barra) await soltaCaixa(sock, groupJid);
