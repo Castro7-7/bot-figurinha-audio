@@ -1853,4 +1853,5 @@ async function start() {
 
 const port = process.env.PORT || 3000;
 http.createServer((req, res) => { if (req.url === '/ping') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; } if (handleXadrezHttp(req, res)) return; if (handleCerebroHttp(req, res)) return; res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); }).listen(port);
+setInterval(() => { fetch('https://bot-figurinha-audio.onrender.com/ping').catch(() => {}); }, 4 * 60 * 1000);
 start();
