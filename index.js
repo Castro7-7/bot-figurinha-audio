@@ -130,7 +130,22 @@ async function askAI(question, jid, extra = '') {
   await new Promise((r) => setTimeout(r, 8000));
   }
   const data = await res.json();
-  if (!res.ok) { console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300)); return `ERRO_${res.status}`; }
+  if (!res.ok) {
+    console.error('Gemini erro', res.status, JSON.stringify(data).slice(0, 300));
+    if (process.env.GROQ_API_KEY) {
+      try {
+        const gr = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.GROQ_API_KEY },
+          body: JSON.stringify({ model: 'openai/gpt-oss-120b', messages: [{ role: 'system', content: 'Você é o DN BOT, do DN Castro Lab. Arrogante, seco, humano brasileiro, frase curta. Pergunta útil: resposta certa primeiro. Nunca repita resposta. Nunca nomeie a pessoa.' }, ...history.map((h) => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.parts[0].text })), { role: 'user', content: question }] }),
+        });
+        const gd = await gr.json();
+        const ga = gd?.choices?.[0]?.message?.content;
+        if (ga) return ga;
+      } catch (e) { console.error('Groq erro', e.message); }
+    }
+    return `ERRO_${res.status}`;
+  }
   const answer = (data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || null)?.replace(/^\[[^\]]+\]\s*/, '');
   if (answer) {
     history.push({ role: 'user', parts: [{ text: question }] });
