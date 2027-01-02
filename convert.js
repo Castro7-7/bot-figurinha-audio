@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import webpmux from 'node-webpmux';
 import fs from 'node:fs/promises';
+import sharp from 'sharp';
 
 const run = promisify(execFile);
 
@@ -139,6 +140,10 @@ export async function mediaToSticker(inputPath, outPath, isVideo, criador = '') 
   const attempts = isVideo
     ? [[384, 12, 30], [384, 10, 24], [320, 8, 22], [256, 6, 20]]
     : [[512, 1, 80], [512, 1, 50], [384, 1, 40]];
+  if (!isVideo) {
+    await sharp(inputPath).resize(512, 512, { fit: 'cover' }).webp({ quality: 80 }).toFile(outPath);
+    return outPath;
+  }
   for (const [sizePx, fps, quality] of attempts) {
     const args = ['-y', '-i', inputPath];
     if (isVideo) args.push('-t', '6');
