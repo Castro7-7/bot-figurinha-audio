@@ -1488,7 +1488,8 @@ async function start() {
           const grupos = Number(compraDiv[1]), valor = PACOTES[grupos];
           try {
             const pix = await criarPix(valor, 'Divulgação ' + grupos + ' grupos - DN BOT');
-            await sock.sendMessage(jid, { text: '🔥 *Pedido fechado: ' + grupos + ' grupos por R$ ' + valor + '*\n\nPaga no Pix copia e cola abaixo e me manda o comprovante aqui. Confirmou, eu disparo sua divulgação.\n\n' + (pix.pix_code || 'Código gerado, confere no app do banco.') }, { quoted: msg });
+            await sock.sendMessage(jid, { text: '🔥 *Pedido fechado: ' + grupos + ' grupos por R$ ' + valor + '*\n\nTe mando o Pix copia e cola na próxima mensagem, sozinho pra copiar fácil. Pagou, me manda o comprovante aqui.' }, { quoted: msg });
+            if (pix.pix_code) await sock.sendMessage(jid, { text: pix.pix_code });
           } catch (e) {
             console.error('SyncPay:', e.message);
             await sock.sendMessage(jid, { text: 'Deu erro gerando o Pix aqui. Chama o dono que ele resolve.' }, { quoted: msg });
