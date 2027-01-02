@@ -1774,8 +1774,19 @@ async function start() {
               }
             } catch (e) {
               console.error('"f link:', e.message);
-              await sock.sendMessage(jid, { text: 'Não consegui baixar desse link. Manda a foto ou vídeo direto que eu faço.' }, { quoted: msg });
-              return;
+              try {
+                const pagina = await (await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } })).text();
+                const og = pagina.match(/property="og:(?:image|video)" content="([^"]+)"/) || pagina.match(/content="([^"]+)" property="og:(?:image|video)"/);
+                if (!og) throw new Error('sem og');
+                const midia = og[1].replace(/&amp;/g, '&');
+                const r = await fetch(midia);
+                if (!r.ok) throw new Error('download og');
+                await fs.writeFile(input, Buffer.from(await r.arrayBuffer()));
+              } catch (e2) {
+                console.error('"f og:', e2.message);
+                await sock.sendMessage(jid, { text: 'Não consegui baixar desse link. Manda a foto ou vídeo direto que eu faço.' }, { quoted: msg });
+                return;
+              }
             }
             const out = input.replace(/\.(mp4|jpg)$/, '.webp');
             await mediaToSticker(input, out, !isImage, msg.pushName || '');
