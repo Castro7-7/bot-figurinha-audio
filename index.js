@@ -38,10 +38,16 @@ const TMP = path.resolve('tmp');
 await fs.mkdir(TMP, { recursive: true });
 
 async function saveMedia(msg, sock, ext) {
-  const buffer = await downloadMediaMessage(
-    msg, 'buffer', {},
-    { logger: pino({ level: 'silent' }), reuploadRequest: sock.updateMediaMessage },
-  );
+  let buffer;
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    buffer = await downloadMediaMessage(
+      msg, 'buffer', {},
+      { logger: pino({ level: 'silent' }), reuploadRequest: sock.updateMediaMessage },
+    );
+    if (buffer && buffer.length > 1000) break;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  if (!buffer || buffer.length <= 1000) throw new Error('midia vazia ou incompleta');
   const file = path.join(TMP, `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`);
   await fs.writeFile(file, buffer);
   return file;
