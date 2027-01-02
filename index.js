@@ -1776,7 +1776,7 @@ async function start() {
               console.error('"f link:', e.message);
               try {
                 const pagina = await (await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } })).text();
-                const og = pagina.match(/property="og:(?:image|video)" content="([^"]+)"/) || pagina.match(/content="([^"]+)" property="og:(?:image|video)"/);
+                const og = pagina.match(/property="og:(?:image|video)" content="([^"]+)"/) || pagina.match(/content="([^"]+)" property="og:(?:image|video)"/) || pagina.match(/(https:\/\/i\.pinimg\.com\/[^"'\\ ]+\.(?:jpg|png|webp))/);
                 if (!og) throw new Error('sem og');
                 const midia = og[1].replace(/&amp;/g, '&');
                 const r = await fetch(midia);
